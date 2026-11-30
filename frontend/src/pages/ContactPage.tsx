@@ -15,7 +15,50 @@ import { Link } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
 import { SEO } from '../components/common/SEO';
 import { MathCaptcha } from '../components/common/MathCaptcha';
-import { addContactEnquiry, getContactSettings } from '../admin/data/contactData';
+
+const DEFAULT_CONTACT_SETTINGS = {
+  breadcrumbCurrent: 'Contact Us',
+  heroBadge: 'BUYBRIGHT CUSTOMER SUPPORT • RESPONSE TIME < 15 MINS',
+  heroTitle: "We're Here to Help Your Shopping & Selling Journey with Genuine Products & Fast Support",
+  heroSubtitle:
+    'Direct support for customer orders, seller onboarding, bulk orders, and tracking. Connect directly with our marketplace team.',
+  phoneTag: 'Customer & Seller Helpline',
+  phoneNumber: '+91 88064 88054',
+  phoneTiming: 'Mon – Sat: 8:30 AM – 8:00 PM',
+  whatsappTag: 'Instant WhatsApp Desk',
+  whatsappNumber: '+91 88064 88054',
+  whatsappTiming: 'Instant replies in < 5 mins',
+  emailTag: 'Official Inquiries & Support',
+  emailAddress: 'support@buybright.com',
+  emailTiming: 'Orders & Seller Onboarding',
+  hubsTag: 'Fulfillment Hubs',
+  hubsTitle: 'Mumbai & Pune Hubs',
+  hubsTiming: 'Same-Day Dispatch Centers',
+  formPill: 'SEND US A MESSAGE',
+  formTitle: 'Have a Question or Need Help?',
+  formSubtitle: 'Fill in your details below and our support team will assist you.',
+  conciergeBadge: 'FAST-TRACK DESK',
+  conciergeTitle: 'Need Quick Assistance?',
+  conciergeDescription: 'Reach our support team directly on WhatsApp for order status or seller inquiries.',
+  conciergeFeature1: 'Order & delivery assistance',
+  conciergeFeature2: 'Seller onboarding guidance',
+  conciergeFeature3: 'Product & return support',
+  hubsCardTitle: 'Our Fulfillment Hubs',
+  hubs: [] as Array<{ id?: string; city: string; state: string; address: string; phone: string; email: string; timing: string; tag: string; mapLink?: string; isPrimary?: boolean }>,
+  mapBadge: 'HEADQUARTERS',
+  mapHeading: 'BuyBright Mumbai Operations Hub',
+  mapAddress: 'Unit 402, BuyBright Headquarters, MIDC Central Road, Andheri East, Mumbai 400069',
+  mapExternalUrl: 'https://maps.google.com/?q=Andheri+East+Mumbai',
+  mapEmbedUrl: 'https://www.google.com/maps?q=Andheri+East+Mumbai&output=embed',
+  faqPill: 'HELP CENTER',
+  faqHeading: 'Frequently Asked Questions',
+  faqSubheading: 'Quick answers about shipping, orders, and marketplace policies.',
+  faqs: [] as FAQItem[],
+  ctaPill: 'DIRECT SUPPORT',
+  ctaTitle: 'Still Have Questions?',
+  ctaSubtitle: 'Chat with our marketplace support desk on WhatsApp.',
+  ctaWhatsAppNumber: '+918806488054',
+};
 
 interface FAQItem {
   id: string;
@@ -58,7 +101,7 @@ const FAQS_DATA: FAQItem[] = [
     category: 'quality',
     question: 'How do you guarantee 100% authenticity against counterfeit products?',
     answer:
-      'BuyBright onboarded sellers are verified against strict manufacturer authorization agreements (Apple, Sony, Samsung, Nike, Dyson, Philips, etc.). Each item carries tamper-evident brand holograms, verifiable serial numbers, and standard manufacturer warranties.',
+      'BuyBright onboarded sellers are verified before listing products. Items include verifiable seller details and standard marketplace buyer protection.',
   },
   {
     id: 'faq-6',
@@ -96,7 +139,7 @@ const HUB_LOCATIONS = [
 
 export const ContactPage: React.FC = () => {
   const { showToast } = useToast();
-  const contactSettings = getContactSettings();
+  const contactSettings = DEFAULT_CONTACT_SETTINGS;
 
   // Scroll to top on load
   useEffect(() => {
@@ -237,29 +280,8 @@ export const ContactPage: React.FC = () => {
       return;
     }
 
-    setIsSubmitting(true);
-
-    // Save to BuyBright enquiries database (localStorage)
-    try {
-      addContactEnquiry({
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        mobileNo: formData.mobileNo,
-        email: formData.email,
-        commentOrMessage: formData.commentOrMessage,
-        agreedToContact: formData.agreedToContact,
-        status: 'New',
-      });
-    } catch (err) {
-      console.error('Failed to save enquiry locally', err);
-    }
-
-    // Simulate API submission
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-      showToast('✓ Inquiry submitted successfully! Oursupply desk will contact you.', 'success');
-    }, 700);
+    setIsSubmitting(false);
+    showToast('Contact inquiry API is not yet wired on the backend.', 'info', 'Placeholder');
   };
 
   const handleResetForm = () => {

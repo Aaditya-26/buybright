@@ -9,22 +9,14 @@ import React, { useState, useMemo } from 'react';
 import type { Category, AvailabilityOption } from '../../types';
 
 export const POPULAR_MARKETPLACE_BRANDS = [
-  'Apple',
-  'Sony',
-  'Samsung',
-  'Dell',
-  'boAt',
-  'Nike',
-  'Adidas',
-  "Levi's",
-  'Philips',
-  'Dyson',
-  'Instant Pot',
-  "L'Oréal Paris",
-  'Nivea',
-  'Decathlon',
-  'Penguin Books',
-  'HarperCollins',
+  'TechCore',
+  'SoundWave',
+  'UrbanWear',
+  'HomeCraft',
+  'PureCare',
+  'FitPro',
+  'PageCraft',
+  'BrightHome',
 ];
 
 export const POPULAR_DENTAL_BRANDS = POPULAR_MARKETPLACE_BRANDS;

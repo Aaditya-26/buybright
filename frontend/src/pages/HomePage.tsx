@@ -11,12 +11,9 @@ import { HeroSlider } from '../components/home/HeroSlider';
 import { CategoryGrid } from '../components/home/CategoryGrid';
 import { ProductCatalog } from '../components/home/ProductCatalog';
 import { ShowcaseCards } from '../components/home/ShowcaseCards';
-import { SuperendoBrand } from '../components/home/SuperendoBrand';
 import { PromoBanners } from '../components/home/PromoBanners';
 import { AboutSection } from '../components/home/AboutSection';
-import { FlashDealsSection } from '../components/home/FlashDealsSection';
 import { SEO } from '../components/common/SEO';
-import { getAdSections } from '../admin/data/homeData';
 
 interface HomePageProps {
   searchQuery?: string;
@@ -29,11 +26,15 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
   const [showcaseItems, setShowcaseItems] = useState<ShowcaseItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
 
     async function loadData() {
+      setIsLoading(true);
+      setApiError(null);
       try {
         const [cats, feat, superendo, showcase] = await Promise.all([
           dentalService.getCategories(),
@@ -49,9 +50,12 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
           setShowcaseItems(showcase);
           setIsLoading(false);
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('Failed to load storefront data', err);
-        if (isMounted) setIsLoading(false);
+        if (isMounted) {
+          setApiError(err?.response?.data?.detail || err?.message || 'Unable to reach the backend catalogue API.');
+          setIsLoading(false);
+        }
       }
     }
 
@@ -60,7 +64,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
     return () => {
       isMounted = false;
     };
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, searchQuery, reloadKey]);
 
   if (isLoading && categories.length === 0) {
     return (
@@ -72,9 +76,26 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
     );
   }
 
+  if (apiError) {
+    return (
+      <div className="container py-5" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="alert alert-danger text-center p-4 shadow-sm" role="alert" style={{ maxWidth: '540px', width: '100%' }}>
+          <h4 className="alert-heading mb-2">Unable to load storefront catalogue</h4>
+          <p className="mb-3">{apiError}</p>
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm"
+            onClick={() => setReloadKey((k) => k + 1)}
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // Distinct product subsets for each section with smooth horizontal arrow scrolling
   const set1Products = featuredProducts.slice(0, 12);
-  const set2Superendo = superendoProducts.slice(0, 12);
   const set3Products = featuredProducts.slice(6, 18).length >= 6
     ? featuredProducts.slice(6, 18)
     : featuredProducts;
@@ -88,38 +109,8 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
     ? superendoProducts.slice(12, 24)
     : superendoProducts;
 
-  // Configured Advertisement Sections (Limit 3 per section, Total 6)
-  const adSections = getAdSections();
-  const adSection1 = adSections.find((s) => s.id === 'section-1');
-  const adSection2 = adSections.find((s) => s.id === 'section-2');
-
-  const ad1Banners = adSection1?.items?.map((it) => ({
-    image: it.image,
-    alt: it.altText || it.title || 'BuyBright Promotion',
-    title: it.title || 'Shop Marketplace Deals',
-    link: it.link || '/shop',
-    order: it.order,
-  })) || (adSection1?.images.map((img, i) => ({
-    image: img,
-    alt: `Promotion #${i + 1}`,
-    title: `Shop Promotion #${i + 1}`,
-    link: adSection1.links?.[i] || '/shop',
-    order: adSection1.orders?.[i] || (i + 1),
-  })));
-
-  const ad2Banners = adSection2?.items?.map((it) => ({
-    image: it.image,
-    alt: it.altText || it.title || 'BuyBright Equipment Promo',
-    title: it.title || 'Shop Verified Electronics & Gadgets',
-    link: it.link || '/shop',
-    order: it.order,
-  })) || (adSection2?.images.map((img, i) => ({
-    image: img,
-    alt: `Equipment Promo #${i + 1}`,
-    title: `Shop Equipment Promo #${i + 1}`,
-    link: adSection2.links?.[i] || '/shop',
-    order: adSection2.orders?.[i] || (i + 1),
-  })));
+  const ad1Banners = undefined;
+  const ad2Banners = undefined;
 
   return (
     <div className="homepage-wrapper">
@@ -154,9 +145,6 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
         onSelectCategory={(slug) => setSelectedCategory(slug)}
       />
 
-      {/* 3. Modern Flash Deals & Lightning Offers Section */}
-      <FlashDealsSection />
-
       {/* =========================================================================
           SET 1: Featured Products (6 Cards) -> First Advertisement (3 Banners)
           ========================================================================= */}
@@ -177,10 +165,8 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
       />
 
       {/* =========================================================================
-          SET 2: Brand Spotlight (6 Cards) -> Second Advertisement (3 Banners)
+          SET 2: Second Advertisement (3 Banners)
           ========================================================================= */}
-      <SuperendoBrand products={set2Superendo} />
-
       <PromoBanners
         id="promo-set-2"
         banners={ad2Banners}
@@ -268,7 +254,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
           {
             image: 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=800&q=80',
             alt: 'Smart Multi-Cookers & Air Fryers',
-            title: 'Explore Smart Instant Pots & Air Fryers',
+            title: 'Explore Smart Multi-Cookers & Air Fryers',
           },
           {
             image: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&q=80',
@@ -278,7 +264,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
           {
             image: 'https://images.unsplash.com/photo-1517256064527-09c73fc73e38?w=800&q=80',
             alt: 'Cordless Vacuums & Air Purifiers',
-            title: 'Shop Dyson & Philips Home Tech',
+            title: 'Shop Cordless Vacuums & Home Tech',
           },
         ]}
       />
@@ -302,12 +288,12 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
           {
             image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800&q=80',
             alt: 'Workout Gear & Yoga Essentials',
-            title: 'Decathlon Gym Weights & Yoga Mats',
+            title: 'Gym Weights & Yoga Mats',
           },
           {
             image: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800&q=80',
             alt: 'Bestseller Fiction & Literature',
-            title: 'Penguin & HarperCollins Top Paperbacks',
+            title: 'Bestselling Fiction & Non-Fiction Books',
           },
         ]}
       />

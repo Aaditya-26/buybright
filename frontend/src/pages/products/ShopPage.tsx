@@ -29,6 +29,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ initialSearchQuery = '' }) =
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   // Filter & Layout States
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -103,6 +104,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ initialSearchQuery = '' }) =
   useEffect(() => {
     const loadCatalogData = async () => {
       setIsLoading(true);
+      setApiError(null);
       try {
         const [cats, featured, superendo] = await Promise.all([
           dentalService.getCategories(),
@@ -119,8 +121,9 @@ export const ShopPage: React.FC<ShopPageProps> = ({ initialSearchQuery = '' }) =
         });
 
         setAllProducts(Array.from(combinedMap.values()));
-      } catch (err) {
+      } catch (err: any) {
         console.error('Failed to load shop catalog data:', err);
+        setApiError(err?.response?.data?.detail || err?.message || 'Unable to load shop catalog from server.');
       } finally {
         setIsLoading(false);
       }
@@ -486,12 +489,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ initialSearchQuery = '' }) =
           />
 
           {/* Product Grid (6 cards per row on desktop) / List */}
-          <ShopProductGrid
-            products={paginatedProducts}
-            isLoading={isLoading}
-            viewMode={viewMode}
-            onResetFilters={handleResetFilters}
-          />
+          {apiError ? (
+            <div className="alert alert-danger my-4 p-4 text-center" role="alert">
+              <h5 className="alert-heading mb-1">Unable to load products</h5>
+              <p className="mb-0">{apiError}</p>
+            </div>
+          ) : (
+            <ShopProductGrid
+              products={paginatedProducts}
+              isLoading={isLoading}
+              viewMode={viewMode}
+              onResetFilters={handleResetFilters}
+            />
+          )}
 
           {/* Pagination Navigation */}
           <ShopPagination

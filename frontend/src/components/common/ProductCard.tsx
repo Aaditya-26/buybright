@@ -13,7 +13,6 @@ import { Link } from 'react-router-dom';
 import type { Product, ViewMode } from '../../types';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
-import { useCompare } from '../../context/CompareContext';
 import { useToast } from '../../context/ToastContext';
 import { Rating } from './Rating';
 import { Badge } from './Badge';
@@ -31,10 +30,8 @@ interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = ({ product, brandColor, viewMode = 'grid' }) => {
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const { isInCompare, toggleCompare } = useCompare();
   const { showToast } = useToast();
   const isWishlisted = isInWishlist(product.id);
-  const isCompared = isInCompare(product.id);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isVariantDrawerOpen, setIsVariantDrawerOpen] = useState(false);
   const [isSimilarModalOpen, setIsSimilarModalOpen] = useState(false);
@@ -116,11 +113,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, brandColor, v
     toggleWishlist(product);
   };
 
-  const handleCompare = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    toggleCompare(product);
-  };
-
   const handleOpenPreview = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsPreviewOpen(true);
@@ -164,18 +156,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, brandColor, v
               <i className={isWishlisted ? 'fa-solid fa-heart' : 'fa-regular fa-heart'} />
             </button>
 
-            {/* 2. Add to Compare Button */}
-            <button
-              type="button"
-              className={`card-action-circle-btn ${isCompared ? 'active-compare' : ''}`}
-              onClick={handleCompare}
-              title={isCompared ? 'Remove from Compare' : 'Add to Compare'}
-              aria-label="Add to compare"
-            >
-              <i className="fa-solid fa-code-compare" />
-            </button>
-
-            {/* 3. Search / Preview Button */}
+            {/* 2. Search / Preview Button */}
             <button
               type="button"
               className="card-action-circle-btn preview-search-btn"

@@ -12,7 +12,6 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<{ success: boolean; message?: string }>;
-  loginAsDemo: (role?: 'customer' | 'seller' | 'admin' | 'dentist' | 'clinic') => Promise<void>;
   register: (data: RegisterData) => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
   updateProfile: (data: Partial<AuthUser>) => void;
@@ -22,45 +21,21 @@ interface AuthContextType {
 }
 
 const STORAGE_KEY = 'buybright_auth_user';
+const AUTH_BASE_URL = import.meta.env?.VITE_API_URL || '';
 
-const DEMO_USERS: Record<string, AuthUser> = {
-  customer: {
-    id: 'usr_cust_01',
-    name: 'Aaditya Sharma',
-    email: 'customer@buybright.com',
-    phone: '+91 98765 43210',
-    role: 'customer',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    isVerified: true,
-  },
-  seller: {
-    id: 'usr_seller_01',
-    name: 'Apex Digital Retailers',
-    email: 'seller@buybright.com',
-    phone: '+91 98200 11223',
-    role: 'seller',
-    businessName: 'Apex Electronics & Digital Retailers',
-    city: 'Bangalore',
-    state: 'Karnataka',
-    isVerified: true,
-  },
-  admin: {
-    id: 'usr_admin_00',
-    name: 'BuyBright Platform Admin',
-    email: 'admin@buybright.com',
-    phone: '+91 88064 88054',
-    role: 'admin',
-    businessName: 'BuyBright Marketplace Head Office',
-    city: 'Pune',
-    state: 'Maharashtra',
-    isVerified: true,
-  },
-};
-
-// Aliases for seamless backward compatibility
-DEMO_USERS.dentist = DEMO_USERS.customer;
-DEMO_USERS.clinic = DEMO_USERS.seller;
+function extractApiError(err: any, fallbackMessage: string): string {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail) && detail.length > 0 && detail[0]?.msg) {
+    return detail[0].msg;
+  }
+  if (err?.code === 'ERR_NETWORK' || !err?.response) {
+    return 'Unable to reach the server. Please check that the backend is running.';
+  }
+  return err?.message || fallbackMessage;
+}
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -89,138 +64,86 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (credentials: LoginCredentials): Promise<{ success: boolean; message?: string }> => {
     setIsLoading(true);
-
-    // 1. Attempt connection to live FastAPI backend (/auth/login OAuth2)
     try {
       const formData = new URLSearchParams();
       formData.append('username', credentials.identifier.trim());
       formData.append('password', credentials.password);
 
-      const res = await apiClient.post<{ access_token: string; token_type: string }>('/auth/login', formData, {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      });
-
-      if (res.data?.access_token) {
-        localStorage.setItem('buybright_token', res.data.access_token);
-        try {
-          const meRes = await apiClient.get<AuthUser>('/auth/me');
-          if (meRes.data) {
-            setUser(meRes.data);
-            setIsLoading(false);
-            return { success: true, message: `Welcome back, ${meRes.data.name}!` };
-          }
-        } catch {
-          // Continue with fallback token state
+      const res = await apiClient.post<{ access_token: string; token_type: string }>(
+        '/auth/login',
+        formData,
+        {
+          baseURL: AUTH_BASE_URL,
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         }
-      }
-    } catch (err: any) {
-      // If server explicitly returned 401 Unauthorized or 429 Rate Limit lockout, respect it
-      if (err.response?.status === 401 || err.response?.status === 429) {
+      );
+
+      if (!res.data?.access_token) {
         setIsLoading(false);
-        const errorDetail = err.response?.data?.detail || 'Invalid email address or password.';
-        return { success: false, message: errorDetail };
+        return { success: false, message: 'Server did not return an access token.' };
       }
-      // If server is offline / unreachable, fallback seamlessly to instant local session
-    }
 
-    // 2. Instant Local Demo Fallback (0ms - 200ms)
-    await new Promise((res) => setTimeout(res, 200));
-    const id = credentials.identifier.trim().toLowerCase();
+      localStorage.setItem('buybright_token', res.data.access_token);
 
-    if (id.includes('admin')) {
-      const adminUser = DEMO_USERS.admin;
-      localStorage.setItem('buybright_token', 'mock_jwt_token_admin_buybright');
-      localStorage.setItem('buybright_admin_authenticated', 'true');
-      setUser(adminUser);
+      const meRes = await apiClient.get<any>('/auth/me', { baseURL: AUTH_BASE_URL });
+      if (!meRes.data) {
+        localStorage.removeItem('buybright_token');
+        setIsLoading(false);
+        return { success: false, message: 'Failed to load user profile from server.' };
+      }
+
+      const rawUser = meRes.data;
+      const mappedUser: AuthUser = {
+        id: String(rawUser.id),
+        name: rawUser.name || rawUser.full_name || rawUser.email,
+        email: rawUser.email,
+        phone: rawUser.phone || '',
+        role: (String(rawUser.role || 'customer').toLowerCase() as AuthUser['role']),
+        businessName: rawUser.business_name || rawUser.businessName,
+        city: rawUser.city,
+        state: rawUser.state,
+        isVerified: rawUser.is_active ?? true,
+      };
+
+      setUser(mappedUser);
       setIsLoading(false);
-      return { success: true, message: `Welcome back, ${adminUser.name}!` };
-    }
-
-    if (id.includes('seller') || id.includes('pearls') || id.includes('merchant')) {
-      const sellerUser = DEMO_USERS.seller;
-      localStorage.setItem('buybright_token', 'mock_jwt_token_seller_buybright');
-      setUser(sellerUser);
+      return { success: true, message: `Welcome back, ${mappedUser.name}!` };
+    } catch (err: any) {
+      localStorage.removeItem('buybright_token');
+      setUser(null);
       setIsLoading(false);
-      return { success: true, message: `Welcome back, ${sellerUser.name}!` };
+      return {
+        success: false,
+        message: extractApiError(err, 'Invalid email address or password.'),
+      };
     }
-
-    const isPhone = /^[0-9+ ]+$/.test(credentials.identifier);
-    const customerUser: AuthUser = {
-      id: `usr_${Date.now()}`,
-      name: isPhone
-        ? 'Verified Customer'
-        : (credentials.identifier.split('@')[0].replace('.', ' ').replace(/^./, (c) => c.toUpperCase())),
-      email: isPhone ? 'customer@buybright.com' : credentials.identifier,
-      phone: isPhone ? credentials.identifier : '+91 98765 43210',
-      role: 'customer',
-      city: 'Mumbai',
-      state: 'Maharashtra',
-      isVerified: true,
-    };
-
-    localStorage.setItem('buybright_token', 'mock_jwt_token_customer_buybright');
-    setUser(customerUser);
-    setIsLoading(false);
-    return { success: true, message: `Welcome back to BuyBright, ${customerUser.name}!` };
-  };
-
-  const loginAsDemo = async (role: 'customer' | 'seller' | 'admin' | 'dentist' | 'clinic' = 'customer') => {
-    setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 150));
-    const demoUser = DEMO_USERS[role] || DEMO_USERS.customer;
-    localStorage.setItem('buybright_token', `mock_jwt_token_${role}_buybright`);
-    if (role === 'admin') {
-      localStorage.setItem('buybright_admin_authenticated', 'true');
-    }
-    setUser(demoUser);
-    setIsLoading(false);
   };
 
   const register = async (data: RegisterData): Promise<{ success: boolean; message?: string }> => {
     setIsLoading(true);
-
-    // 1. Attempt connection to live FastAPI backend (/auth/register)
     try {
-      const res = await apiClient.post('/auth/register', {
-        email: data.email,
-        password: data.password,
-        full_name: data.name,
-        phone: data.phone,
-      });
+      const res = await apiClient.post(
+        '/auth/register',
+        {
+          email: data.email,
+          password: data.password,
+          full_name: data.name,
+          phone: data.phone,
+        },
+        { baseURL: AUTH_BASE_URL }
+      );
+      setIsLoading(false);
       if (res.data) {
-        setIsLoading(false);
         return { success: true, message: 'Account registered successfully! You can now sign in.' };
       }
+      return { success: false, message: 'Registration failed. Unexpected server response.' };
     } catch (err: any) {
-      if (err.response?.status === 409) {
-        setIsLoading(false);
-        return { success: false, message: 'An account with this email address already exists.' };
-      }
-      if (err.response?.status === 422) {
-        setIsLoading(false);
-        const detailMsg = err.response?.data?.detail?.[0]?.msg || 'Validation error.';
-        return { success: false, message: detailMsg };
-      }
+      setIsLoading(false);
+      return {
+        success: false,
+        message: extractApiError(err, 'Unable to register account. Please try again.'),
+      };
     }
-
-    // 2. Instant Local Fallback
-    await new Promise((res) => setTimeout(res, 200));
-
-    const newUser: AuthUser = {
-      id: `usr_${Date.now()}`,
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      role: data.role || 'customer',
-      businessName: data.businessName || '',
-      city: data.city || '',
-      isVerified: true,
-    };
-
-    localStorage.setItem('buybright_token', 'mock_jwt_token_registered_buybright');
-    setUser(newUser);
-    setIsLoading(false);
-    return { success: true, message: `Account created successfully! Welcome to BuyBright, ${newUser.name}.` };
   };
 
   const logout = () => {
@@ -238,34 +161,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser((prev) => (prev ? { ...prev, ...data } : null));
   };
 
-  const requestPasswordReset = async (identifier: string): Promise<{ success: boolean; message?: string }> => {
-    setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 600));
-    setIsLoading(false);
+  const requestPasswordReset = async (_identifier: string): Promise<{ success: boolean; message?: string }> => {
     return {
-      success: true,
-      message: `A 6-digit verification code has been dispatched to ${identifier}.`,
+      success: false,
+      message: 'Password reset is not yet available on the server.',
     };
   };
 
-  const verifyResetOtp = async (otp: string): Promise<{ success: boolean; message?: string }> => {
-    setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 500));
-    setIsLoading(false);
-    if (otp.length === 6) {
-      return { success: true, message: 'OTP verified successfully!' };
-    }
-    return { success: false, message: 'Invalid 6-digit OTP code. Please try again.' };
+  const verifyResetOtp = async (_otp: string): Promise<{ success: boolean; message?: string }> => {
+    return {
+      success: false,
+      message: 'OTP verification is not yet available on the server.',
+    };
   };
 
-  const resetPassword = async (newPassword: string): Promise<{ success: boolean; message?: string }> => {
-    setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 600));
-    setIsLoading(false);
-    if (newPassword.length >= 6) {
-      return { success: true, message: 'Your password has been reset successfully. You can now login.' };
-    }
-    return { success: false, message: 'Password must be at least 6 characters.' };
+  const resetPassword = async (_newPassword: string): Promise<{ success: boolean; message?: string }> => {
+    return {
+      success: false,
+      message: 'Password reset is not yet available on the server.',
+    };
   };
 
   return (
@@ -275,7 +189,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         isLoading,
         login,
-        loginAsDemo,
         register,
         logout,
         updateProfile,

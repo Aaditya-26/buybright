@@ -11,14 +11,12 @@ const ShopPage = lazy(() => import('../pages/products/ShopPage').then((m) => ({ 
 const ProductDetailPage = lazy(() => import('../pages/products/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })));
 const BestsellersPage = lazy(() => import('../pages/products/BestsellersPage').then((m) => ({ default: m.BestsellersPage })));
 const NewArrivalsPage = lazy(() => import('../pages/products/NewArrivalsPage').then((m) => ({ default: m.NewArrivalsPage })));
-const BrandsPage = lazy(() => import('../pages/brands/BrandsPage').then((m) => ({ default: m.BrandsPage })));
 const AboutUsPage = lazy(() => import('../pages/AboutUsPage').then((m) => ({ default: m.AboutUsPage })));
 const ContactPage = lazy(() => import('../pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const PrivacyPolicyPage = lazy(() => import('../pages/support/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })));
 const TermsOfUsePage = lazy(() => import('../pages/support/TermsOfUsePage').then((m) => ({ default: m.TermsOfUsePage })));
 const ShippingPolicyPage = lazy(() => import('../pages/support/ShippingPolicyPage').then((m) => ({ default: m.ShippingPolicyPage })));
 const ReturnPolicyPage = lazy(() => import('../pages/support/ReturnPolicyPage').then((m) => ({ default: m.ReturnPolicyPage })));
-const ComparePage = lazy(() => import('../pages/ComparePage').then((m) => ({ default: m.ComparePage })));
 const UserProfilePage = lazy(() => import('../pages/UserProfilePage').then((m) => ({ default: m.UserProfilePage })));
 const CartPage = lazy(() => import('../pages/checkout/CartPage').then((m) => ({ default: m.CartPage })));
 const CheckoutPage = lazy(() => import('../pages/checkout/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
@@ -29,8 +27,19 @@ const LoginPage = lazy(() => import('../pages/auth/LoginPage').then((m) => ({ de
 const RegisterPage = lazy(() => import('../pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
-const AdminRoutes = lazy(() => import('../admin/routes/AdminRoutes').then((m) => ({ default: m.AdminRoutes })));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+
+const AdminComingSoonPage: React.FC = () => (
+  <div className="container py-5" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div className="card shadow-sm border-0 p-4 text-center" style={{ maxWidth: '480px', width: '100%' }}>
+      <h1 className="h4 mb-2">Admin panel coming soon</h1>
+      <p className="text-muted mb-3">
+        The admin portal will be rebuilt against live backend endpoints in an upcoming phase.
+      </p>
+      <a href="/" className="btn btn-primary btn-sm">Back to Storefront</a>
+    </div>
+  </div>
+);
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="route-loading-container" aria-label="Loading content" role="status">
@@ -56,10 +65,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ searchQuery }) => {
         <Route path="/best-sellers" element={<BestsellersPage />} />
         <Route path="/new-arrivals" element={<NewArrivalsPage />} />
         <Route path="/new-arrival" element={<NewArrivalsPage />} />
-        <Route path="/brands" element={<BrandsPage />} />
-        <Route path="/brand" element={<BrandsPage />} />
         <Route path="/shop/:id" element={<ProductDetailPage />} />
-        <Route path="/compare" element={<ComparePage />} />
         <Route path="/about" element={<AboutUsPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
@@ -75,7 +81,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ searchQuery }) => {
         <Route path="/refund-policy" element={<ReturnPolicyPage />} />
         <Route path="/profile" element={<UserProfilePage />} />
 
-        {/* Dental Shopping Cart & Checkout Flow */}
+        {/* Shopping Cart & Checkout Placeholders */}
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/payment" element={<PaymentPage />} />
@@ -86,7 +92,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ searchQuery }) => {
         <Route path="/track-order/:orderId" element={<TrackOrderPage />} />
         <Route path="/track" element={<TrackOrderPage />} />
 
-        {/* Dental Authentication Suite Routes */}
+        {/* Authentication Suite Routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signin" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -94,9 +100,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ searchQuery }) => {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-        {/* Administrator Portal Routes */}
-        <Route path="/admin/*" element={<AdminRoutes />} />
-        <Route path="/admin-panel/*" element={<AdminRoutes />} />
+        {/* Administrator Portal Placeholder */}
+        <Route path="/admin/*" element={<AdminComingSoonPage />} />
+        <Route path="/admin-panel/*" element={<AdminComingSoonPage />} />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

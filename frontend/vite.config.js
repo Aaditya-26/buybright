@@ -122,6 +122,46 @@ export default defineConfig(async ({ mode }) => {
           changeOrigin: true,
           secure: false,
         },
+        '/categories': {
+          target: backendTarget,
+          changeOrigin: true,
+          secure: false,
+          bypass(req) {
+            if (req.headers.accept && req.headers.accept.includes('text/html')) return '/index.html';
+          },
+        },
+        '/products': {
+          target: backendTarget,
+          changeOrigin: true,
+          secure: false,
+          bypass(req) {
+            if (req.headers.accept && req.headers.accept.includes('text/html')) return '/index.html';
+          },
+        },
+        '/cart': {
+          target: backendTarget,
+          changeOrigin: true,
+          secure: false,
+          bypass(req) {
+            if (req.headers.accept && req.headers.accept.includes('text/html')) return '/index.html';
+          },
+        },
+        '/checkout': {
+          target: backendTarget,
+          changeOrigin: true,
+          secure: false,
+          bypass(req) {
+            if (req.headers.accept && req.headers.accept.includes('text/html')) return '/index.html';
+          },
+        },
+        '/orders': {
+          target: backendTarget,
+          changeOrigin: true,
+          secure: false,
+          bypass(req) {
+            if (req.headers.accept && req.headers.accept.includes('text/html')) return '/index.html';
+          },
+        },
         '/media': {
           target: backendTarget,
           changeOrigin: true,

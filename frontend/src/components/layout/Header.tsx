@@ -11,11 +11,30 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../../hooks/useCart';
 import { useWishlist } from '../../context/WishlistContext';
-import { useCompare } from '../../context/CompareContext';
 import { useAuth } from '../../context/AuthContext';
 import { DeliveryLocationModal } from '../common/DeliveryLocationModal';
 import { DiwaliDiyaIcon } from '../home/HeroSlider';
-import { getPlatformSettings, PlatformSettings } from '../../admin/data/settingsData';
+
+const DEFAULT_HEADER_SETTINGS = {
+  website: {
+    topbarEnabled: true,
+    firstText: 'BuyBright Multi-Seller Marketplace',
+    firstIcon: 'fa-solid fa-fire',
+    secondText: '100% Genuine Products • Verified Sellers',
+    secondIcon: 'fa-solid fa-shield-halved',
+    showAppBadges: true,
+    playStoreUrl: 'https://play.google.com',
+    appStoreUrl: 'https://apple.com/app-store',
+  },
+  header: {
+    stickyHeader: true,
+    searchPlaceholder: 'Search products, categories...',
+    showHelpSection: true,
+    helpPhone: '+91 98201 23456',
+    helpText: 'Need Help? Call Us 24/7',
+    megaMenuTitle: 'All Categories',
+  },
+};
 
 interface HeaderProps {
   onSearchSubmit?: (query: string) => void;
@@ -72,7 +91,7 @@ const CATEGORIES_DATA: CategoryMegaData[] = [
       },
     ],
     featuredProduct: {
-      name: 'Sony WH-1000XM5 Wireless Noise Canceling Headphones',
+      name: 'Wireless Noise Canceling Headphones',
       price: '₹26,990',
       oldPrice: '₹34,990',
       image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80',
@@ -108,7 +127,7 @@ const CATEGORIES_DATA: CategoryMegaData[] = [
       },
     ],
     featuredProduct: {
-      name: 'Nike Air Max Men Lightweight Running Sneakers',
+      name: 'Lightweight Men Running Sneakers',
       price: '₹7,495',
       oldPrice: '₹9,995',
       image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=80',
@@ -261,7 +280,6 @@ const CATEGORIES_DATA: CategoryMegaData[] = [
 export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
   const { cartCount, openCart } = useCart();
   const { wishlistCount } = useWishlist();
-  const { compareCount } = useCompare();
   const { user, isAuthenticated, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -277,18 +295,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
     return localStorage.getItem('buybright_location') || 'Select Location';
   });
 
-  const [platformSettings, setPlatformSettings] = useState<PlatformSettings>(() => getPlatformSettings());
-
-  useEffect(() => {
-    const handleSettingsUpdate = () => {
-      setPlatformSettings(getPlatformSettings());
-    };
-    window.addEventListener('buybright_settings_updated', handleSettingsUpdate);
-    window.addEventListener('buybright_settings_updated', handleSettingsUpdate);
-    return () => {
-      window.removeEventListener('buybright_settings_updated', handleSettingsUpdate);
-    };
-  }, []);
+  const platformSettings = DEFAULT_HEADER_SETTINGS;
 
   const categoryDropdownRef = useRef<HTMLDivElement>(null);
   const mobileNavRef = useRef<HTMLDivElement>(null);
@@ -878,11 +885,6 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
                 Shop
               </Link>
             </li>
-            <li className={location.pathname === '/brands' || location.pathname === '/brand' ? 'active' : ''}>
-              <Link to="/brands" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-                Brands
-              </Link>
-            </li>
              
             <li className={location.pathname === '/new-arrivals' || location.pathname === '/new-arrival' ? 'active' : ''}>
               <Link to="/new-arrivals" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
@@ -902,22 +904,8 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
             </li>
           </ul>
 
-          {/* Right-Side Quick Actions in Navbar Row (Compare, Wishlist/Like, Cart) */}
+          {/* Right-Side Quick Actions in Navbar Row (Wishlist/Like, Cart) */}
           <div className="pd-subnav-quick-actions">
-            {/* Compare Pill */}
-            <button
-              type="button"
-              className="subnav-action-pill compare-pill"
-              onClick={() => navigate('/compare')}
-              title={`Compare Products (${compareCount})`}
-              aria-label="Compare products"
-            >
-              <div className="pill-icon-circle">
-                <i className="fa-solid fa-code-compare" />
-                {compareCount > 0 && <span className="pill-badge-num">{compareCount}</span>}
-              </div>
-            </button>
-
             {/* Wishlist Pill */}
             <button
               type="button"
@@ -1105,12 +1093,6 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
                 <span>Shop</span>
               </Link>
             </li>
-            <li className={location.pathname === '/brands' || location.pathname === '/brand' ? 'active' : ''}>
-              <Link to="/brands" onClick={() => { setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-                <i className="fa-solid fa-certificate nav-li-icon" />
-                <span>Brands</span>
-              </Link>
-            </li>
             <li className={location.pathname === '/new-arrivals' || location.pathname === '/new-arrival' ? 'active' : ''}>
               <Link to="/new-arrivals" onClick={() => { setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                 <i className="fa-solid fa-sparkles nav-li-icon" />
@@ -1170,18 +1152,6 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
                   ))}
                 </div>
               )}
-            </li>
-
-            <li className={location.pathname === '/compare' ? 'active' : ''}>
-              <Link to="/compare" onClick={() => { setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-                <i className="fa-solid fa-code-compare nav-li-icon" />
-                <span>Compare Products</span>
-                {compareCount > 0 && (
-                  <span className="drawer-badge-count" style={{ marginLeft: 'auto', background: '#008080', color: '#fff', fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '12px' }}>
-                    {compareCount}
-                  </span>
-                )}
-              </Link>
             </li>
           </ul>
 

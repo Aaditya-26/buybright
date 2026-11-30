@@ -31,6 +31,7 @@ export const BestsellersPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   // Filter & Layout States
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -87,6 +88,7 @@ export const BestsellersPage: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
+      setApiError(null);
       try {
         const [cats, featured, superendo] = await Promise.all([
           dentalService.getCategories(),
@@ -113,8 +115,9 @@ export const BestsellersPage: React.FC = () => {
         } else {
           setAllProducts(bestsellers);
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('Error fetching bestsellers:', err);
+        setApiError(err?.response?.data?.detail || err?.message || 'Unable to load bestsellers from server.');
       } finally {
         setIsLoading(false);
       }
@@ -434,12 +437,19 @@ export const BestsellersPage: React.FC = () => {
           />
 
           {/* Product Grid (6 cards per row on desktop) / List */}
-          <ShopProductGrid
-            products={paginatedProducts}
-            isLoading={isLoading}
-            viewMode={viewMode}
-            onResetFilters={handleResetFilters}
-          />
+          {apiError ? (
+            <div className="alert alert-danger my-4 p-4 text-center" role="alert">
+              <h5 className="alert-heading mb-1">Unable to load bestsellers</h5>
+              <p className="mb-0">{apiError}</p>
+            </div>
+          ) : (
+            <ShopProductGrid
+              products={paginatedProducts}
+              isLoading={isLoading}
+              viewMode={viewMode}
+              onResetFilters={handleResetFilters}
+            />
+          )}
 
           {/* Pagination Navigation */}
           <ShopPagination

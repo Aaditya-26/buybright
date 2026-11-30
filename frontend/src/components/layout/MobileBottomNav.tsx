@@ -11,20 +11,15 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
-import { useCompare } from '../../context/CompareContext';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
 
 export const MobileBottomNav: React.FC = () => {
   const { cartCount, openCart } = useCart();
-  const { compareCount } = useCompare();
   const { isAuthenticated, user } = useAuth();
-  const { showToast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
 
   const isHome = location.pathname === '/';
-  const isCompare = location.pathname === '/compare';
   const isAccount =
     location.pathname.includes('/profile') ||
     location.pathname.includes('/account') ||
@@ -55,13 +50,6 @@ export const MobileBottomNav: React.FC = () => {
       } else {
         navigate('/shop');
       }
-    }
-  };
-
-  const handleCompareClick = () => {
-    navigate('/compare');
-    if (compareCount === 0) {
-      showToast('Compare list is empty. Add products to compare specifications side-by-side.', 'info');
     }
   };
 
@@ -104,24 +92,7 @@ export const MobileBottomNav: React.FC = () => {
           {location.pathname === '/shop' && <span className="active-dot" />}
         </button>
 
-        {/* 3. Compare Item */}
-        <button
-          type="button"
-          className={`bottom-nav-item ${isCompare ? 'active' : ''}`}
-          onClick={handleCompareClick}
-          aria-label={`Compare with ${compareCount} items`}
-        >
-          <div className="nav-icon-box compare-box">
-            <i className="fa-solid fa-code-compare" />
-            {compareCount > 0 && (
-              <span className="bottom-cart-badge compare-badge">{compareCount > 99 ? '99+' : compareCount}</span>
-            )}
-          </div>
-          <span className="nav-item-label">Compare</span>
-          {isCompare && <span className="active-dot" />}
-        </button>
-
-        {/* 4. Cart Item (Central Action) */}
+        {/* 3. Cart Item (Central Action) */}
         <button
           type="button"
           className={`bottom-nav-item cart-highlight-item ${cartCount > 0 ? 'has-items' : ''}`}

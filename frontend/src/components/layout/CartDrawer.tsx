@@ -1,18 +1,22 @@
 /**
- * BuyBright Interactive Cart Drawer Component.
- * Features animated slide-in, item count, quantity increment/decrement,
- * instant subtotal calculation, free shipping progress, and secure checkout CTA.
+ * BuyBright Cart Drawer Component.
+ * Displays server-fetched cart items, server-calculated subtotal and delivery fees,
+ * and actions wired to /cart and /checkout.
  */
 
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 
 export const CartDrawer: React.FC = () => {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const {
     cart,
     cartCount,
+    subtotal,
+    deliveryFeeTotal,
     cartTotal,
     isCartOpen,
     closeCart,
@@ -21,24 +25,16 @@ export const CartDrawer: React.FC = () => {
     clearCart,
   } = useCart();
 
-  // Close on Escape key press
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isCartOpen) {
-        closeCart();
-      }
+      if (e.key === 'Escape' && isCartOpen) closeCart();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isCartOpen, closeCart]);
 
-  // Lock body scroll when drawer is open
   useEffect(() => {
-    if (isCartOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    document.body.style.overflow = isCartOpen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
     };
@@ -46,60 +42,46 @@ export const CartDrawer: React.FC = () => {
 
   if (!isCartOpen) return null;
 
-  const FREE_SHIPPING_THRESHOLD = 5000;
-  const progressPercent = Math.min(100, (cartTotal / FREE_SHIPPING_THRESHOLD) * 100);
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - cartTotal);
-
   return (
     <div className="cart-drawer-overlay" onClick={closeCart} role="dialog" aria-modal="true">
       <div className="cart-drawer-panel" onClick={(e) => e.stopPropagation()}>
-        {/* Drawer Header */}
         <div className="cart-drawer-header">
           <div className="cart-header-title">
             <i className="fa-solid fa-cart-shopping text-teal" />
-            <h3>Your Procurement Cart</h3>
+            <h3>Shopping Cart</h3>
             <span className="cart-items-badge">{cartCount} items</span>
           </div>
-          <button
-            type="button"
-            className="cart-close-btn"
-            onClick={closeCart}
-            aria-label="Close cart"
-          >
+          <button type="button" className="cart-close-btn" onClick={closeCart} aria-label="Close cart">
             <i className="fa-solid fa-xmark" />
           </button>
         </div>
 
-        {/* Free Shipping Progress Indicator */}
-        <div className="cart-shipping-bar">
-          <div className="shipping-bar-text">
-            {remainingForFreeShipping > 0 ? (
-              <span>
-                Add <strong>INR {remainingForFreeShipping.toLocaleString('en-IN')}</strong> more for <strong>Free Express Shipping</strong>!
-              </span>
-            ) : (
-              <span className="text-free-ship">
-                🎉 Congratulations! You have unlocked <strong>Free Express Delivery</strong>!
-              </span>
-            )}
-          </div>
-          <div className="shipping-progress-track">
-            <div
-              className="shipping-progress-fill"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Drawer Body: Items or Empty State */}
         <div className="cart-drawer-body">
-          {cart.length === 0 ? (
+          {!isAuthenticated ? (
+            <div className="cart-empty-state">
+              <div className="empty-cart-icon">
+                <i className="fa-solid fa-user-lock" />
+              </div>
+              <h4>Sign in to view your cart</h4>
+              <p>Your cart is stored securely on your BuyBright account.</p>
+              <button
+                type="button"
+                className="btn-continue-shopping"
+                onClick={() => {
+                  closeCart();
+                  navigate('/login');
+                }}
+              >
+                Sign In
+              </button>
+            </div>
+          ) : cart.length === 0 ? (
             <div className="cart-empty-state">
               <div className="empty-cart-icon">
                 <i className="fa-solid fa-basket-shopping" />
               </div>
               <h4>Your cart is currently empty</h4>
-              <p>Explore our catalog of verified products and deals across India.</p>
+              <p>Explore our marketplace catalog and add items from verified sellers.</p>
               <button
                 type="button"
                 className="btn-continue-shopping"
@@ -126,19 +108,17 @@ export const CartDrawer: React.FC = () => {
                         INR {product.price.toLocaleString('en-IN')}
                       </span>
                       <span className="cart-item-line-total">
-                        Total: INR {(product.price * quantity).toLocaleString('en-IN')}
+                        Line: INR {(product.price * quantity).toLocaleString('en-IN')}
                       </span>
                     </div>
-
                     <div className="cart-item-controls">
-                      {/* Quantity Controller */}
                       <div className="cart-qty-picker">
                         <button
                           type="button"
                           onClick={() => updateQuantity(product.id, quantity - 1)}
                           aria-label="Decrease quantity"
                         >
-                          <i className="fa-solid fa-minus" />
+                          -
                         </button>
                         <span>{quantity}</span>
                         <button
@@ -146,19 +126,16 @@ export const CartDrawer: React.FC = () => {
                           onClick={() => updateQuantity(product.id, quantity + 1)}
                           aria-label="Increase quantity"
                         >
-                          <i className="fa-solid fa-plus" />
+                          +
                         </button>
                       </div>
-
-                      {/* Remove Button */}
                       <button
                         type="button"
-                        className="cart-remove-item-btn"
+                        className="btn-remove-item"
                         onClick={() => removeFromCart(product.id)}
                         aria-label="Remove item"
                       >
                         <i className="fa-solid fa-trash-can" />
-                        <span>Remove</span>
                       </button>
                     </div>
                   </div>
@@ -168,62 +145,35 @@ export const CartDrawer: React.FC = () => {
           )}
         </div>
 
-        {/* Drawer Footer: Subtotal & Checkout */}
-        {cart.length > 0 && (
+        {isAuthenticated && cart.length > 0 && (
           <div className="cart-drawer-footer">
-            <div className="cart-summary-line">
-              <span>Subtotal ({cartCount} items)</span>
-              <span className="cart-subtotal-val">
-                INR {cartTotal.toLocaleString('en-IN')}
-              </span>
+            <div className="mb-2" style={{ fontSize: '0.88rem' }}>
+              <div className="d-flex justify-content-between">
+                <span>Subtotal</span>
+                <span>INR {subtotal.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="d-flex justify-content-between text-muted">
+                <span>Delivery Fee (Server)</span>
+                <span>INR {deliveryFeeTotal.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="d-flex justify-content-between fw-bold mt-1 pt-1 border-top">
+                <span>Total</span>
+                <span>INR {cartTotal.toLocaleString('en-IN')}</span>
+              </div>
             </div>
-            <div className="cart-summary-line tax-note">
-              <span>Shipping & Logistics</span>
-              <span>Calculated at next step</span>
-            </div>
-
-            <div className="cart-footer-buttons" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '8px' }}>
-              <button
-                type="button"
-                className="btn-checkout-primary"
-                onClick={() => {
-                  closeCart();
-                  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-                  document.documentElement.scrollTop = 0;
-                  document.body.scrollTop = 0;
-                  navigate('/cart');
-                }}
-              >
-                <i className="fa-solid fa-cart-shopping" />
-                <span>View   Details</span>
-                <i className="fa-solid fa-arrow-right" />
-              </button>
-              <button
-                type="button"
-                className="btn-clear-cart"
-                onClick={clearCart}
-                style={{
-                  marginTop: 0,
-                  padding: '10px 12px',
-                  background: '#2a3537',
-                  color: '#ffffff',
-                  fontWeight: 700,
-                  fontSize: '0.82rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                }}
-
-              >
-                Clear Cart
-              </button>
-
-
-            </div>
+            <button
+              type="button"
+              className="btn-checkout-primary"
+              onClick={() => {
+                closeCart();
+                navigate('/checkout');
+              }}
+            >
+              Proceed to Checkout
+            </button>
+            <button type="button" className="btn-clear-cart" onClick={clearCart}>
+              Clear Cart
+            </button>
           </div>
         )}
       </div>

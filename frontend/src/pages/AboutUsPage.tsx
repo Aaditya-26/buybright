@@ -12,14 +12,84 @@
  * 5. Direct Authorized Brand Alliances & 4 Trust Pillars
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { SEO } from '../components/common/SEO';
-import { getAboutData } from '../admin/data/aboutData';
+
+const DEFAULT_ABOUT_DATA = {
+  hero: {
+    badgeText: "ABOUT BUYBRIGHT • INDIA'S SMART MULTI-SELLER MARKETPLACE",
+    title: 'Your Trusted Destination for 100% Genuine Products & Fast Delivery',
+    highlightText: '100% Genuine Products',
+    leadText:
+      "BuyBright is India's multi-seller e-commerce marketplace connecting verified independent merchants and modern shoppers across Electronics, Fashion, Home & Kitchen, Beauty, Sports, and Books with transparent pricing.",
+    primaryBtnText: 'Explore Marketplace Catalog',
+    primaryBtnUrl: '/shop',
+    secondaryBtnText: 'Discover Our Story',
+    secondaryBtnUrl: '#who-we-are',
+    metrics: [
+      { id: 'metric-1', number: '6 Categories', label: 'Curated Storefront', description: 'Electronics, Fashion, Home & Kitchen, Beauty, Sports, and Books.', icon: 'fa-solid fa-layer-group', accentColor: '#008080' },
+      { id: 'metric-2', number: 'Verified', label: 'Seller Onboarding', description: 'Admin-reviewed seller profiles before listing products.', icon: 'fa-solid fa-store', accentColor: '#cf4032' },
+      { id: 'metric-3', number: 'Atomic', label: 'Stock Integrity', description: 'Server-owned inventory checks and transparent pricing.', icon: 'fa-solid fa-shield-halved', accentColor: '#f59e0b' },
+      { id: 'metric-4', number: '3 Roles', label: 'Role-Based Access', description: 'Dedicated Customer, Seller, and Admin workflows.', icon: 'fa-solid fa-users-gear', accentColor: '#3b82f6' },
+    ],
+  },
+  whoWeAre: {
+    eyebrow: 'WHO WE ARE',
+    title: 'Builders & Innovators Powering a Transparent Marketplace',
+    paragraph1: 'BuyBright is designed as a multi-seller e-commerce platform where independent sellers manage their own inventory and customers shop from a unified catalogue.',
+    paragraph2: 'Server-side validation, role-based access control, and transparent pricing rules sit at the core of the platform.',
+    mainImage: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=900&auto=format&fit=crop',
+    experienceBadgeNum: '100%',
+    experienceBadgeText: 'Verified Platform',
+    secondaryImage: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?q=80&w=900&auto=format&fit=crop',
+    highlights: [
+      { id: 'high-1', title: 'Curated Marketplace Selection', description: 'Clean catalogue structure across six core consumer categories.', icon: 'fa-solid fa-award' },
+      { id: 'high-2', title: 'Reliable Fulfillment', description: 'Order tracking and transparent delivery fees calculated server-side.', icon: 'fa-solid fa-truck-fast' },
+      { id: 'high-3', title: 'Transparent Policies', description: 'Clear return and shipping guidelines for every order.', icon: 'fa-solid fa-certificate' },
+    ],
+  },
+  missionVision: {
+    eyebrow: 'GUIDING PRINCIPLES',
+    title: 'Our Mission & Vision',
+    subtitle: 'The core values that guide our marketplace operations, seller relationships, and customer service.',
+    missionStatement: '"To empower independent sellers and provide shoppers with transparent pricing, reliable inventory, and a clean multi-seller checkout experience."',
+    missionPoints: ['Verified Sellers: Admin approval required before selling.', 'Transparent Pricing: Server-recalculated totals and commissions.', 'Customer-Centric Service: Clear order status tracking.'],
+    visionStatement: '"To build a fast, maintainable multi-seller commerce platform connecting buyers and independent merchants seamlessly."',
+    visionPoints: ['Unified Catalogue: Browse across sellers in one cart.', 'Clean Architecture: FastAPI + PostgreSQL + React.', 'Fair Marketplace Rules: Clear platform commission and payouts.'],
+  },
+  journey: {
+    eyebrow: 'MILESTONES & EVOLUTION',
+    title: 'Platform Roadmap',
+    subtitle: 'Building BuyBright step-by-step with clean architecture.',
+    milestones: [
+      { id: 'mile-1', year: 'Phase 1', tag: 'INFRASTRUCTURE', title: 'Docker, PostgreSQL & Redis', description: 'Containerized backend foundation with health checks.', icon: 'fa-solid fa-server', accentColor: '#008080' },
+      { id: 'mile-2', year: 'Phase 2', tag: 'DATA MODEL', title: 'Core Schema & Migrations', description: 'Users, seller profiles, categories, products, and settings.', icon: 'fa-solid fa-database', accentColor: '#cf4032' },
+      { id: 'mile-3', year: 'Phase 3', tag: 'SECURITY', title: 'JWT Auth & RBAC', description: 'Role-based access control for Customer, Seller, and Admin.', icon: 'fa-solid fa-lock', accentColor: '#f59e0b' },
+      { id: 'mile-4', year: 'Phase 4', tag: 'STOREFRONT', title: 'Clean React Storefront', description: 'Responsive UI wired progressively to live backend APIs.', icon: 'fa-solid fa-rocket', accentColor: '#3b82f6' },
+    ],
+  },
+  pillars: {
+    eyebrow: 'THE BUYBRIGHT STANDARD',
+    title: 'The 4 Pillars of Marketplace Trust',
+    subtitle: 'Every product, seller, and order adheres to clear platform rules.',
+    pillars: [
+      { id: 'pil-1', title: 'Verified Sellers', description: 'Sellers are reviewed and approved by platform administrators.', icon: 'fa-solid fa-boxes-packing', themeColor: '#008080' },
+      { id: 'pil-2', title: 'Transparent Pricing', description: 'Server-owned cart totals, delivery fees, and commissions.', icon: 'fa-solid fa-hand-holding-dollar', themeColor: '#cf4032' },
+      { id: 'pil-3', title: 'Atomic Stock Control', description: 'Database-backed inventory locking prevents overselling.', icon: 'fa-solid fa-truck-fast', themeColor: '#f59e0b' },
+      { id: 'pil-4', title: 'Clear Returns', description: 'Straightforward return and refund guidelines.', icon: 'fa-solid fa-rotate-left', themeColor: '#3b82f6' },
+    ],
+    ctaTag: 'START SHOPPING',
+    ctaTitle: 'Explore BuyBright Marketplace',
+    ctaSubtitle: 'Browse products across six categories from verified sellers.',
+    ctaBtnText: 'Browse Catalog',
+    ctaBtnUrl: '/shop',
+    ctaPhone: '+91 88064 88054',
+  },
+};
 
 export const AboutUsPage: React.FC = () => {
-  const [aboutData] = useState(() => getAboutData());
-  const { hero, whoWeAre, missionVision, journey, pillars } = aboutData;
+  const { hero, whoWeAre, missionVision, journey, pillars } = DEFAULT_ABOUT_DATA;
 
   // Scroll to top on page mount
   useEffect(() => {

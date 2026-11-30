@@ -10,13 +10,9 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
-import { CompareProvider } from './context/CompareContext';
-import { FestivalProvider } from './context/FestivalContext';
 import { ToastContainer } from './components/common/Toast';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { FloatingWhatsApp } from './components/common/FloatingWhatsApp';
-import { FestivalTopBanner } from './components/common/FestivalTopBanner';
-import { FestivalFloatingRibbon } from './components/common/FestivalFloatingRibbon';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { CartDrawer } from './components/layout/CartDrawer';
@@ -46,9 +42,6 @@ const AppContent: React.FC = () => {
       {/* Global Scroll Position Manager */}
       <ScrollToTop />
 
-      {/* Dynamic Festive Top Announcement Bar */}
-      {!hideCustomerChrome && <FestivalTopBanner />}
-
       {/* Global Header Navigation (Hidden on Auth & Admin Pages) */}
       {!hideCustomerChrome && <Header onSearchSubmit={handleGlobalSearch} />}
 
@@ -56,9 +49,6 @@ const AppContent: React.FC = () => {
       <main id="main-content" className={isAuthPage ? 'auth-main-wrapper' : isAdminPage ? 'admin-main-wrapper' : ''}>
         <AppRoutes searchQuery={globalSearch} />
       </main>
-
-      {/* Dynamic Floating Festive Ribbon / Coupon Badge */}
-      {!hideCustomerChrome && <FestivalFloatingRibbon />}
 
       {/* Global Floating WhatsApp Support Button (Centered Right Side) */}
       {!hideCustomerChrome && <FloatingWhatsApp />}
@@ -82,13 +72,9 @@ export const App: React.FC = () => {
       <ToastProvider>
         <CartProvider>
           <WishlistProvider>
-            <CompareProvider>
-              <FestivalProvider>
-                <Router>
-                  <AppContent />
-                </Router>
-              </FestivalProvider>
-            </CompareProvider>
+            <Router>
+              <AppContent />
+            </Router>
           </WishlistProvider>
         </CartProvider>
       </ToastProvider>

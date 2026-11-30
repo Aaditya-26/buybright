@@ -10,7 +10,6 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useFestival } from '../../context/FestivalContext';
 
 /**
  * Rich Authentic Traditional Diwali Diya Component with Glowing Flickering Flame
@@ -235,10 +234,9 @@ export const HeroSlider: React.FC = () => {
     }
   };
 
-  const { activeFestival } = useFestival();
-  const showBannerDecor = activeFestival ? activeFestival.bannerOverlayEnabled : true;
-  const leftDecorImg = (activeFestival && activeFestival.leftFestivalImage) ? activeFestival.leftFestivalImage : '/images/left.png';
-  const rightDecorImg = (activeFestival && activeFestival.rightFestivalImage) ? activeFestival.rightFestivalImage : '/images/right.png';
+  const showBannerDecor = false;
+  const leftDecorImg = '/images/left.png';
+  const rightDecorImg = '/images/right.png';
 
   const active = SLIDES[currentSlide];
 
