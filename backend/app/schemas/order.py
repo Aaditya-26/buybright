@@ -11,6 +11,7 @@ class CheckoutRequest(BaseModel):
     shipping_address: str = Field(min_length=5, max_length=500)
     payment_method: Literal["upi", "card", "cod"] = "upi"
     idempotency_key: str | None = Field(default=None, min_length=8, max_length=100)
+    redeem_points: int = Field(default=0, ge=0)
 
 
 class OrderItemOut(BaseModel):
@@ -51,6 +52,8 @@ class OrderOut(BaseModel):
     shipping_address: str
     subtotal: Decimal
     delivery_fee_total: Decimal
+    points_redeemed: int
+    points_discount: Decimal
     total_amount: Decimal
     points_rate_snapshot: int
     points_earned: int

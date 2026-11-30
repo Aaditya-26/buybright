@@ -5,6 +5,7 @@ from app.models.product import Product
 from app.models.seller_profile import SellerProfile, SellerStatus
 from app.models.setting import Setting
 from app.models.user import User, UserRole
+from app.models.wallet import PayoutStatus, SellerPayout, WalletAccount, WalletTransaction
 
 __all__ = [
     "CartItem",
@@ -12,11 +13,15 @@ __all__ = [
     "Order",
     "OrderItem",
     "OrderStatus",
+    "PayoutStatus",
     "Product",
     "SellerOrder",
+    "SellerPayout",
     "SellerProfile",
     "SellerStatus",
     "Setting",
     "User",
     "UserRole",
+    "WalletAccount",
+    "WalletTransaction",
 ]

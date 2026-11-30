@@ -57,6 +57,8 @@ export interface ServerOrder {
   shipping_address: string;
   subtotal: string | number;
   delivery_fee_total: string | number;
+  points_redeemed?: number;
+  points_discount?: string | number;
   total_amount: string | number;
   points_rate_snapshot: number;
   points_earned: number;
@@ -102,13 +104,15 @@ export const cartOrderService = {
   async checkout(
     shippingAddress: string,
     paymentMethod: 'upi' | 'card' | 'cod',
-    idempotencyKey: string
+    idempotencyKey: string,
+    redeemPoints: number = 0
   ): Promise<ServerOrder> {
     const res = await apiClient.post<ServerOrder>(
       '/checkout',
       {
         shipping_address: shippingAddress,
         payment_method: paymentMethod,
+        redeem_points: redeemPoints,
       },
       {
         baseURL: BASE_URL,

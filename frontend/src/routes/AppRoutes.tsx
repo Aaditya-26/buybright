@@ -3,7 +3,7 @@
  */
 
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 
 // Code-split pages on demand for optimal First Contentful Paint and minimal initial bundle size
 const HomePage = lazy(() => import('../pages/HomePage').then((m) => ({ default: m.HomePage })));
@@ -27,19 +27,15 @@ const LoginPage = lazy(() => import('../pages/auth/LoginPage').then((m) => ({ de
 const RegisterPage = lazy(() => import('../pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
+const SellerProductsPage = lazy(() => import('../pages/seller/SellerProductsPage').then((m) => ({ default: m.SellerProductsPage })));
+const SellerOrdersPage = lazy(() => import('../pages/seller/SellerOrdersPage').then((m) => ({ default: m.SellerOrdersPage })));
+const SellerEarningsPage = lazy(() => import('../pages/seller/SellerEarningsPage').then((m) => ({ default: m.SellerEarningsPage })));
+const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
+const AdminSellersPage = lazy(() => import('../pages/admin/AdminSellersPage').then((m) => ({ default: m.AdminSellersPage })));
+const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })));
+const AdminPayoutsPage = lazy(() => import('../pages/admin/AdminPayoutsPage').then((m) => ({ default: m.AdminPayoutsPage })));
+const WalletPage = lazy(() => import('../pages/WalletPage').then((m) => ({ default: m.WalletPage })));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
-
-const AdminComingSoonPage: React.FC = () => (
-  <div className="container py-5" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-    <div className="card shadow-sm border-0 p-4 text-center" style={{ maxWidth: '480px', width: '100%' }}>
-      <h1 className="h4 mb-2">Admin panel coming soon</h1>
-      <p className="text-muted mb-3">
-        The admin portal will be rebuilt against live backend endpoints in an upcoming phase.
-      </p>
-      <a href="/" className="btn btn-primary btn-sm">Back to Storefront</a>
-    </div>
-  </div>
-);
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="route-loading-container" aria-label="Loading content" role="status">
@@ -80,6 +76,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ searchQuery }) => {
         <Route path="/returns-refunds" element={<ReturnPolicyPage />} />
         <Route path="/refund-policy" element={<ReturnPolicyPage />} />
         <Route path="/profile" element={<UserProfilePage />} />
+        <Route path="/wallet" element={<WalletPage />} />
 
         {/* Shopping Cart & Checkout Placeholders */}
         <Route path="/cart" element={<CartPage />} />
@@ -100,9 +97,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ searchQuery }) => {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-        {/* Administrator Portal Placeholder */}
-        <Route path="/admin/*" element={<AdminComingSoonPage />} />
-        <Route path="/admin-panel/*" element={<AdminComingSoonPage />} />
+        {/* Seller Portal Routes */}
+        <Route path="/seller" element={<Navigate to="/seller/products" replace />} />
+        <Route path="/seller/products" element={<SellerProductsPage />} />
+        <Route path="/seller/orders" element={<SellerOrdersPage />} />
+        <Route path="/seller/earnings" element={<SellerEarningsPage />} />
+
+        {/* Administrator Portal Routes */}
+        <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+        <Route path="/admin/sellers" element={<AdminSellersPage />} />
+        <Route path="/admin/payouts" element={<AdminPayoutsPage />} />
+        <Route path="/admin/settings" element={<AdminSettingsPage />} />
+        <Route path="/admin/*" element={<Navigate to="/admin/dashboard" replace />} />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

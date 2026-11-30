@@ -8,7 +8,9 @@ from app.schemas.order import SellerOrderOut
 from app.schemas.seller import (SellerEarningsOut, SellerOrderStatusUpdate,
                                 SellerProductCreate, SellerProductUpdate,
                                 SellerProfileCreate, SellerProfileOut)
-from app.services import seller_service
+from app.schemas.wallet import (PayoutCreateRequest, SellerPayoutOut,
+                                SellerPayoutsSummaryOut)
+from app.services import seller_service, wallet_service
 
 router = APIRouter(prefix="/seller", tags=["Seller"])
 
@@ -90,3 +92,20 @@ def get_my_earnings(
     db: Session = Depends(get_db),
 ):
     return seller_service.get_seller_earnings(db, user.id)
+
+
+@router.get("/payouts", response_model=SellerPayoutsSummaryOut)
+def list_my_payouts(
+    user: User = Depends(require_roles(UserRole.SELLER)),
+    db: Session = Depends(get_db),
+):
+    return wallet_service.list_seller_payouts(db, user.id)
+
+
+@router.post("/payouts", response_model=SellerPayoutOut, status_code=status.HTTP_201_CREATED)
+def request_my_payout(
+    data: PayoutCreateRequest,
+    user: User = Depends(require_roles(UserRole.SELLER)),
+    db: Session = Depends(get_db),
+):
+    return wallet_service.request_seller_payout(db, user.id, data.amount, data.notes)

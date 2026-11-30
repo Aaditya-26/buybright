@@ -902,6 +902,20 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
                 Contact Us
               </Link>
             </li>
+            {user?.role === 'seller' && (
+              <li className={location.pathname.startsWith('/seller') ? 'active' : ''}>
+                <Link to="/seller/products" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+                  Seller Portal
+                </Link>
+              </li>
+            )}
+            {user?.role === 'admin' && (
+              <li className={location.pathname.startsWith('/admin') ? 'active' : ''}>
+                <Link to="/admin/dashboard" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+                  Admin Portal
+                </Link>
+              </li>
+            )}
           </ul>
 
           {/* Right-Side Quick Actions in Navbar Row (Wishlist/Like, Cart) */}

@@ -5,10 +5,12 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import (CartItem, Category, Order, OrderItem, OrderStatus,
-                        Product, SellerOrder, SellerProfile, SellerStatus)
+                        Product, SellerOrder, SellerProfile, SellerStatus,
+                        WalletTransaction)
 from app.schemas.order import (CheckoutRequest, OrderItemOut, OrderOut,
                                SellerOrderOut)
 from app.services.settings_helper import get_decimal_setting, get_int_setting
+from app.services.wallet_service import get_or_create_wallet
 
 TWO_PLACES = Decimal("0.01")
 HUNDRED = Decimal("100")
@@ -29,6 +31,8 @@ def _serialize_order(order: Order) -> OrderOut:
         shipping_address=order.shipping_address,
         subtotal=order.subtotal,
         delivery_fee_total=order.delivery_fee_total,
+        points_redeemed=order.points_redeemed,
+        points_discount=order.points_discount,
         total_amount=order.total_amount,
         points_rate_snapshot=order.points_rate_snapshot,
         points_earned=order.points_earned,
@@ -172,6 +176,7 @@ def checkout(
 
     order_subtotal = Decimal("0.00")
     order_delivery_total = Decimal("0.00")
+    seller_earnings_by_user: dict[int, tuple[Decimal, str]] = {}
 
     for seller_id, pairs in grouped_items.items():
         seller_subtotal = Decimal("0.00")
@@ -209,13 +214,86 @@ def checkout(
         )
         db.add(seller_order)
 
+        seller_profile = db.get(SellerProfile, seller_id)
+        assert seller_profile is not None
+        seller_earnings_by_user[seller_profile.user_id] = (
+            seller_earnings,
+            seller_profile.business_name,
+        )
+
         order_subtotal += seller_subtotal
         order_delivery_total += delivery_fee_rate
 
     order.subtotal = _q(order_subtotal)
     order.delivery_fee_total = _q(order_delivery_total)
-    order.total_amount = _q(order.subtotal + order.delivery_fee_total)
-    order.points_earned = int(order.subtotal // HUNDRED) * points_per_100
+
+    # 6. Lock customer wallet & handle loyalty points redemption / earning
+    customer_wallet = get_or_create_wallet(db, user_id, lock=True)
+    points_discount = Decimal("0.00")
+    if data.redeem_points > 0:
+        if customer_wallet.points_balance < data.redeem_points:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Insufficient loyalty points (available: {customer_wallet.points_balance})",
+            )
+        point_value = _q(get_decimal_setting(db, "point_value", "1.00"))
+        cap_percent = get_int_setting(db, "points_redeem_cap_percent", 20)
+        max_discount = _q(order.subtotal * Decimal(cap_percent) / HUNDRED)
+        requested_discount = _q(Decimal(data.redeem_points) * point_value)
+        if requested_discount > max_discount:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Points redemption exceeds {cap_percent}% order cap (max discount INR {max_discount})",
+            )
+        points_discount = requested_discount
+        customer_wallet.points_balance -= data.redeem_points
+        order.points_redeemed = data.redeem_points
+        order.points_discount = points_discount
+        db.add(
+            WalletTransaction(
+                wallet_id=customer_wallet.id,
+                tx_type="points_redeemed",
+                points_delta=-data.redeem_points,
+                cash_delta=Decimal("0.00"),
+                reference_type="order",
+                reference_id=order.id,
+                description=f"Redeemed {data.redeem_points} points on Order #{order.id}",
+            )
+        )
+
+    order.total_amount = _q(order.subtotal + order.delivery_fee_total - points_discount)
+    net_subtotal = max(Decimal("0.00"), order.subtotal - points_discount)
+    order.points_earned = int(net_subtotal // HUNDRED) * points_per_100
+    if order.points_earned > 0:
+        customer_wallet.points_balance += order.points_earned
+        db.add(
+            WalletTransaction(
+                wallet_id=customer_wallet.id,
+                tx_type="points_earned",
+                points_delta=order.points_earned,
+                cash_delta=Decimal("0.00"),
+                reference_type="order",
+                reference_id=order.id,
+                description=f"Earned {order.points_earned} points on Order #{order.id}",
+            )
+        )
+
+    # 7. Credit each seller's wallet in deterministic user_id order
+    for seller_user_id in sorted(seller_earnings_by_user.keys()):
+        earned_amt, _ = seller_earnings_by_user[seller_user_id]
+        seller_wallet = get_or_create_wallet(db, seller_user_id, lock=True)
+        seller_wallet.cash_balance = _q(seller_wallet.cash_balance + earned_amt)
+        db.add(
+            WalletTransaction(
+                wallet_id=seller_wallet.id,
+                tx_type="seller_earning",
+                points_delta=0,
+                cash_delta=earned_amt,
+                reference_type="order",
+                reference_id=order.id,
+                description=f"Earnings from Order #{order.id}",
+            )
+        )
 
     # Clear customer cart in the same atomic transaction
     db.query(CartItem).filter(CartItem.user_id == user_id).delete()

@@ -2,7 +2,7 @@ import enum
 from decimal import Decimal
 
 from sqlalchemy import (CheckConstraint, Enum, ForeignKey, Numeric, String,
-                        Text)
+                        Text, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -43,6 +43,10 @@ class Order(TimestampMixin, Base):
     shipping_address: Mapped[str] = mapped_column(Text)
     subtotal: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     delivery_fee_total: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    points_redeemed: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    points_discount: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), default=Decimal("0.00"), server_default=text("0.00")
+    )
     total_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     points_rate_snapshot: Mapped[int] = mapped_column(default=1)
     points_earned: Mapped[int] = mapped_column(default=0)

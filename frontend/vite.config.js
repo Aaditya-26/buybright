@@ -162,6 +162,30 @@ export default defineConfig(async ({ mode }) => {
             if (req.headers.accept && req.headers.accept.includes('text/html')) return '/index.html';
           },
         },
+        '/seller': {
+          target: backendTarget,
+          changeOrigin: true,
+          secure: false,
+          bypass(req) {
+            if (req.headers.accept && req.headers.accept.includes('text/html')) return '/index.html';
+          },
+        },
+        '/admin': {
+          target: backendTarget,
+          changeOrigin: true,
+          secure: false,
+          bypass(req) {
+            if (req.headers.accept && req.headers.accept.includes('text/html')) return '/index.html';
+          },
+        },
+        '/wallet': {
+          target: backendTarget,
+          changeOrigin: true,
+          secure: false,
+          bypass(req) {
+            if (req.headers.accept && req.headers.accept.includes('text/html')) return '/index.html';
+          },
+        },
         '/media': {
           target: backendTarget,
           changeOrigin: true,
