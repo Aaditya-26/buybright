@@ -1,10 +1,10 @@
 /**
  * BuyBright Dedicated Contact Us Page View.
  * Implements:
- * 1. Breadcrumbs & Modern Dental Hero Header with Live Support Status
+ * 1. Breadcrumbs & Modern Marketplace Hero Header with Live Support Status
  * 2. 4 Fast-Action Communication Channel Cards (Call, WhatsApp, Email, Hubs)
  * 3. Interactive Multi-Category Inquiry & Bulk RFQ Form with Validation & Instant Confirmation
- * 4. Dental Concierge & Strategic Logistics Depot Highlights
+ * 4. Marketplace Concierge & Strategic Logistics Depot Highlights
  * 5. Interactive Categorized FAQ Accordion
  * 6. Responsive Map & Hub Location Suite
  * 7. Fast-Track WhatsApp CTA Banner
@@ -455,7 +455,7 @@ export const ContactPage: React.FC = () => {
                   <h2 className="form-title">{contactSettings.formTitle || 'Send Us an Inquiry'}</h2>
                   <p className="form-subtitle">
                     {contactSettings.formSubtitle ||
-                      'Fill in the details below. Our dental supply team will respond with product pricing, batch details, and delivery timelines.'}
+                      'Fill in the details below. Our customer support team will respond with product pricing, batch details, and delivery timelines.'}
                   </p>
                 </div>
 
@@ -871,7 +871,7 @@ export const ContactPage: React.FC = () => {
               <div className="cta-actions-col">
                 
                 <a
-                  href={`https://wa.me/${contactSettings.ctaWhatsAppNumber?.replace(/[^0-9]/g, '') || '918806488054'}?text=Hello%20BuyBright%2C%20I%20would%20like%20to%20place%20a%20clinic%20order.`}
+                  href={`https://wa.me/${contactSettings.ctaWhatsAppNumber?.replace(/[^0-9]/g, '') || '918806488054'}?text=Hello%20BuyBright%2C%20I%20would%20like%20to%20place%20an%20order.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-cta-whatsapp"

@@ -13,7 +13,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import type { Product } from '../../types';
-import { dentalService } from '../../services/dentalService';
+import { catalogService } from '../../services/catalogService';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useToast } from '../../context/ToastContext';
@@ -417,11 +417,11 @@ export const ProductDetailPage: React.FC = () => {
       setIsLoading(true);
       setApiError(null);
       try {
-        const prod = await dentalService.getProductById(id);
+        const prod = await catalogService.getProductById(id);
         if (prod) {
           setProduct(prod);
           document.title = `${prod.name} | BuyBright Supplies`;
-          const related = await dentalService.getRelatedProducts(prod.category, prod.id, 6);
+          const related = await catalogService.getRelatedProducts(prod.category, prod.id, 6);
           setRelatedProducts(related);
         } else {
           setProduct(null);
@@ -940,7 +940,7 @@ export const ProductDetailPage: React.FC = () => {
                   <i className="fa-solid fa-users text-teal" /> 4,800+ Verified Buyers
                 </span>
                 <span className="rating-divider">•</span>
-                <span className="main-bright-points-tag main-presto-points-tag">
+                <span className="main-bright-points-tag">
                   <i className="fa-solid fa-gem" /> Bright Points {brightPoints}
                 </span>
               </div>
@@ -957,7 +957,7 @@ export const ProductDetailPage: React.FC = () => {
                   {discountText && <span className="detail-discount-tag">{discountText}</span>}
                 </div>
                 <div className="price-badges-group">
-                   <span className="bright-points-chip presto-points-chip">
+                   <span className="bright-points-chip">
                     <i className="fa-solid fa-gem" /> Bright Points {brightPoints * quantity}
                   </span>
                 </div>

@@ -27,6 +27,7 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { ProductCard } from '../components/common/ProductCard';
 import { SEO } from '../components/common/SEO';
+import { cartOrderService, type ServerOrder } from '../services/cartOrderService';
 
 export type ReturnTimelineStage =
   | 'Return Requested'
@@ -399,6 +400,60 @@ export const UserProfilePage: React.FC = () => {
   ]);
 
   // Real-time Order Counts & Metrics
+  useEffect(() => {
+    cartOrderService
+      .listOrders()
+      .then((serverOrders: ServerOrder[]) => {
+        if (serverOrders && serverOrders.length > 0) {
+          const mapped: OrderRecord[] = serverOrders.map((so) => {
+            const isDelivered = so.seller_orders?.every((s) => s.status === 'delivered');
+            const isCancelled = so.status === 'cancelled';
+            const status: 'Processing' | 'Delivered' | 'Cancelled' = isCancelled
+              ? 'Cancelled'
+              : isDelivered
+              ? 'Delivered'
+              : 'Processing';
+            const statusColor = isCancelled ? '#cf4032' : isDelivered ? '#10b981' : '#0284c7';
+
+            const items: OrderItem[] = (so.seller_orders || []).flatMap((sOrd) =>
+              (sOrd.items || []).map((it) => ({
+                name: it.product_name,
+                sku: `SKU-${it.product_id}`,
+                hsn: '90184900',
+                qty: it.quantity,
+                rate: Number(it.unit_price),
+                amount: Number(it.line_total),
+                category: 'Marketplace',
+              }))
+            );
+
+            return {
+              id: `#ORD${so.id}`,
+              invoiceNo: `BB-INV-${so.id}`,
+              date: new Date(so.created_at).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              }),
+              status,
+              statusColor,
+              trackingNo: `BB-TRK-${so.id}`,
+              courier: 'BuyBright Express Fulfillment',
+              items,
+              taxableValue: Number(so.subtotal),
+              gstAmount: 0,
+              total: Number(so.total_amount),
+              isReturnEligible: isDelivered,
+            };
+          });
+          setOrders(mapped);
+        }
+      })
+      .catch(() => {
+        // Fallback to initial orders if unauthenticated or error
+      });
+  }, []);
+
   const orderStats = {
     totalOrders: orders.length,
     processing: orders.filter((o) => o.status === 'Processing').length,
@@ -1860,7 +1915,7 @@ export const UserProfilePage: React.FC = () => {
                         <label>Street Address *</label>
                         <input
                           type="text"
-                          placeholder="e.g. Shop 4 & 5, Presto Heights, MIDC Central Road"
+                          placeholder="e.g. Unit 4 & 5, Commercial Complex, Central Road"
                           value={addresses.billingAddress.street}
                           onChange={(e) =>
                             setAddresses({
@@ -1982,7 +2037,7 @@ export const UserProfilePage: React.FC = () => {
                         <label>Street Address *</label>
                         <input
                           type="text"
-                          placeholder="e.g. Shop 4 & 5, Presto Heights, MIDC Central Road, Andheri East"
+                          placeholder="e.g. Unit 4 & 5, Commercial Complex, Central Road, Andheri East"
                           value={addresses.shippingAddress.street}
                           onChange={(e) =>
                             setAddresses({

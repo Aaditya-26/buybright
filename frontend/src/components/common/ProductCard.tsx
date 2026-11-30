@@ -236,14 +236,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, brandColor, v
 
             {/* Bright Points Loyalty Rewards Badge */}
             <div
-              className="product-bright-points-badge product-presto-points-badge"
+              className="product-bright-points-badge"
               title={`Earn ${brightPoints} Bright Points on this purchase`}
             >
-              <span className="bright-points-coin-wrap presto-points-coin-wrap">
+              <span className="bright-points-coin-wrap">
                 <i className="fa-solid fa-coins" />
               </span>
-              <span className="bright-points-text presto-points-text">Bright Points:</span>
-              <span className="bright-points-val presto-points-val">{brightPoints}</span>
+              <span className="bright-points-text">Bright Points:</span>
+              <span className="bright-points-val">{brightPoints}</span>
             </div>
           </div>
 

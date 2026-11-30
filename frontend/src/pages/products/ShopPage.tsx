@@ -8,7 +8,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Category, Product, SortOption, ViewMode, AvailabilityOption } from '../../types';
-import { dentalService } from '../../services/dentalService';
+import { catalogService } from '../../services/catalogService';
 import { ShopHeaderBanner } from '../../components/shop/ShopHeaderBanner';
 import { ShopTopFilterBar } from '../../components/shop/ShopTopFilterBar';
 import { ShopMobileFilterDrawer } from '../../components/shop/ShopMobileFilterDrawer';
@@ -107,9 +107,9 @@ export const ShopPage: React.FC<ShopPageProps> = ({ initialSearchQuery = '' }) =
       setApiError(null);
       try {
         const [cats, featured, superendo] = await Promise.all([
-          dentalService.getCategories(),
-          dentalService.getFeaturedProducts(),
-          dentalService.getSuperendoProducts(),
+          catalogService.getCategories(),
+          catalogService.getFeaturedProducts(),
+          catalogService.getSuperendoProducts(),
         ]);
 
         setCategories(cats);
@@ -227,7 +227,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ initialSearchQuery = '' }) =
           if (bClean.includes('vdw') && (prodBrand.includes('vdw') || prodName.includes('vdw') || prodName.includes('reciproc'))) return true;
           if (bClean.includes('hu-friedy') && (prodBrand.includes('hu-friedy') || prodBrand.includes('friedy') || prodName.includes('friedy'))) return true;
           if (bClean.includes('septodont') && (prodBrand.includes('septodont') || prodName.includes('septodont') || prodName.includes('biodentine'))) return true;
-          if (bClean.includes('prestocare') && (prodBrand.includes('prestocare') || prodName.includes('prestocare'))) return true;
+          if (bClean.includes('brightcare') && (prodBrand.includes('brightcare') || prodName.includes('brightcare'))) return true;
           if (bClean.includes('coltene') && (prodBrand.includes('coltene') || prodName.includes('coltene') || prodName.includes('hyflex'))) return true;
           if (bClean.includes('woodpecker') && (prodBrand.includes('woodpecker') || prodName.includes('woodpecker'))) return true;
           if (bClean.includes('waldent') && (prodBrand.includes('waldent') || prodName.includes('waldent'))) return true;

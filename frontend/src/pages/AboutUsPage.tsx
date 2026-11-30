@@ -3,7 +3,7 @@
  * Clear Hierarchical Structure:
  * 1. About BuyBright (Platform & Trust Overview)
  *       ↓
- * 2. Who We Are (Founders' Story, Clinician Background & Core Identity)
+ * 2. Who We Are (Founders' Story, Modern Marketplace Heritage & Core Identity)
  *       ↓
  * 3. Our Mission & Vision (Interactive Futuristic Glassmorphism Cards & Values)
  *       ↓
@@ -182,7 +182,7 @@ export const AboutUsPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          STEP 2: WHO WE ARE (PRACTITIONER HERITAGE & DENTAL EXPERTISE)
+          STEP 2: WHO WE ARE (MARKETPLACE HERITAGE & E-COMMERCE EXPERTISE)
           ========================================================================= */}
       <section className="about-who-we-are-section" id="who-we-are">
         <div className="who-container">

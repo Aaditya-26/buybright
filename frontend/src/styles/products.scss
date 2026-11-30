@@ -304,8 +304,9 @@
 }
 
 /* ==========================================================================
-   3.7 PRESTO POINTS REWARD BADGE
+   3.7 BRIGHT POINTS REWARD BADGE
    ========================================================================== */
+.product-bright-points-badge,
 .product-presto-points-badge {
   display: inline-flex;
   align-items: center;
@@ -326,6 +327,7 @@
   box-shadow: 0 1px 3px rgba(217, 119, 6, 0.08);
   transition: all 0.2s ease;
 
+  .bright-points-coin-wrap,
   .presto-points-coin-wrap {
     display: inline-flex;
     align-items: center;
@@ -335,12 +337,14 @@
     animation: gentleCoinShimmer 3s ease-in-out infinite;
   }
 
+  .bright-points-text,
   .presto-points-text {
     font-weight: 600;
     color: #78350f;
     letter-spacing: 0.2px;
   }
 
+  .bright-points-val,
   .presto-points-val {
     display: inline-flex;
     align-items: center;

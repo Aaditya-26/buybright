@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { dentalService } from '../../services/dentalService';
+import { catalogService } from '../../services/catalogService';
 import {
   sellerAdminService,
   type SellerProduct,
@@ -41,7 +41,7 @@ export const SellerProductsPage: React.FC = () => {
       if (user?.role === 'seller') {
         const [prods, cats] = await Promise.all([
           sellerAdminService.listSellerProducts(),
-          dentalService.getCategories(),
+          catalogService.getCategories(),
         ]);
         setProducts(prods);
         setCategories(cats);

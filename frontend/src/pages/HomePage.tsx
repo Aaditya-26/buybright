@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect } from 'react';
 import type { Category, Product, ShowcaseItem } from '../types';
-import { dentalService } from '../services/dentalService';
+import { catalogService } from '../services/catalogService';
 import { HeroSlider } from '../components/home/HeroSlider';
 import { CategoryGrid } from '../components/home/CategoryGrid';
 import { ProductCatalog } from '../components/home/ProductCatalog';
@@ -37,10 +37,10 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
       setApiError(null);
       try {
         const [cats, feat, superendo, showcase] = await Promise.all([
-          dentalService.getCategories(),
-          dentalService.getFeaturedProducts(selectedCategory, searchQuery),
-          dentalService.getSuperendoProducts(),
-          dentalService.getShowcaseItems(),
+          catalogService.getCategories(),
+          catalogService.getFeaturedProducts(selectedCategory, searchQuery),
+          catalogService.getSuperendoProducts(),
+          catalogService.getShowcaseItems(),
         ]);
 
         if (isMounted) {

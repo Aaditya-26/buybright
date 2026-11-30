@@ -24,5 +24,5 @@ npm run build
 - `VITE_API_BASE_URL` (optional): Override backend base URL for `/api` requests.
 - `VITE_USE_MOCKS`: Set to `true` only if you want to preview the storefront with mock catalogue data (displays a `DEMO DATA` banner on every page). Live API is the default.
 
-## Acknowledgements
-Frontend base written by <friend's name>, used with permission.
+## Author
+Designed and developed by **Aaditya Vishwakarma**.

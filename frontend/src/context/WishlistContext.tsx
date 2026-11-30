@@ -4,7 +4,7 @@
  * toggle actions, item count for navbar badges, and toast feedback.
  */
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import type { Product } from '../types';
 import { useToast } from './ToastContext';
 
@@ -19,13 +19,29 @@ interface WishlistContextType {
 }
 
 export const DEFAULT_WISHLIST_ITEMS: Product[] = [];
+const WISHLIST_STORAGE_KEY = 'buybright_wishlist_v1';
 
 const WishlistContext = createContext<WishlistContextType | undefined>(undefined);
 
 export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [wishlist, setWishlist] = useState<Product[]>([]);
+  const [wishlist, setWishlist] = useState<Product[]>(() => {
+    try {
+      const stored = localStorage.getItem(WISHLIST_STORAGE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const { showToast } = useToast();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
+    } catch {
+      // Ignore localStorage write failures (e.g. quota/incognito)
+    }
+  }, [wishlist]);
 
   const isInWishlist = (productId: string): boolean => {
     return wishlist.some((item) => String(item.id) === String(productId));

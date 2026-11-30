@@ -8,7 +8,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Product } from '../../types';
-import { dentalService } from '../../services/dentalService';
+import { catalogService } from '../../services/catalogService';
 import { ProductCard } from './ProductCard';
 
 interface SimilarProductsModalProps {
@@ -30,7 +30,7 @@ export const SimilarProductsModal: React.FC<SimilarProductsModalProps> = ({
   useEffect(() => {
     if (isOpen && product) {
       setLoading(true);
-      dentalService
+      catalogService
         .getRelatedProducts(product.category, product.id, 8)
         .then((items) => {
           setSimilarProducts(items || []);

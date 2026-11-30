@@ -15,7 +15,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Category, Product, SortOption, ViewMode, AvailabilityOption } from '../../types';
-import { dentalService } from '../../services/dentalService';
+import { catalogService } from '../../services/catalogService';
 import { ShopHeaderBanner } from '../../components/shop/ShopHeaderBanner';
 import { ShopTopFilterBar } from '../../components/shop/ShopTopFilterBar';
 import { ShopMobileFilterDrawer } from '../../components/shop/ShopMobileFilterDrawer';
@@ -92,9 +92,9 @@ export const NewArrivalsPage: React.FC = () => {
       setApiError(null);
       try {
         const [cats, featured, superendo] = await Promise.all([
-          dentalService.getCategories(),
-          dentalService.getFeaturedProducts(),
-          dentalService.getSuperendoProducts(),
+          catalogService.getCategories(),
+          catalogService.getFeaturedProducts(),
+          catalogService.getSuperendoProducts(),
         ]);
 
         setCategories(cats);
