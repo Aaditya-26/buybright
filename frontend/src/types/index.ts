@@ -134,8 +134,6 @@ export interface RegisterData {
   whatsappUpdates?: boolean;
 }
 
-export * from './wishlist';
-
 
 
 

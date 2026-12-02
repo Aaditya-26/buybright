@@ -170,8 +170,7 @@ export const catalogService = {
   },
 };
 
-// Aliases for backwards compatibility with any remaining template references
-export const dentalService = catalogService;
+// Alias for convenience
 export const buybrightService = catalogService;
 export const ecommerceService = catalogService;
 export default catalogService;
