@@ -47,35 +47,41 @@ export const AdminSellersPage: React.FC = () => {
   };
 
   return (
-    <AdminLayout title="Seller Approvals & Management">
-      <div className="d-flex gap-2 mb-3">
+    <AdminLayout
+      title="Seller Approvals & Directory"
+      subtitle="Verify seller applications, activate storefronts, or suspend non-compliant accounts"
+    >
+      <div className="bb-filter-pills">
         {['', 'pending', 'approved', 'suspended'].map((st) => (
           <button
             key={st || 'all'}
             type="button"
-            className={`btn btn-sm ${filter === st ? 'btn-dark' : 'btn-outline-dark'}`}
+            className={filter === st ? 'is-active' : ''}
             onClick={() => setFilter(st)}
           >
-            {st ? st.charAt(0).toUpperCase() + st.slice(1) : 'All'}
+            {st ? st.charAt(0).toUpperCase() + st.slice(1) : 'All Sellers'}
           </button>
         ))}
       </div>
 
       {loading ? (
         <div className="text-center py-5">
-          <div className="spinner-border text-dark" role="status" />
+          <div className="spinner-border text-primary" role="status" />
         </div>
       ) : error ? (
-        <div className="alert alert-danger">{error}</div>
+        <div className="alert alert-danger rounded-3">{error}</div>
       ) : (
-        <div className="card shadow-sm border-0">
+        <div className="bb-admin-card">
+          <div className="card-head">
+            <h2>Registered Sellers ({sellers.length})</h2>
+          </div>
           <div className="table-responsive">
-            <table className="table table-hover align-middle mb-0">
-              <thead className="table-light">
+            <table className="bb-admin-table">
+              <thead>
                 <tr>
                   <th>ID</th>
                   <th>Business Name</th>
-                  <th>Phone</th>
+                  <th>Contact Phone</th>
                   <th>Status</th>
                   <th className="text-end">Actions</th>
                 </tr>
@@ -83,27 +89,27 @@ export const AdminSellersPage: React.FC = () => {
               <tbody>
                 {sellers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-center py-4 text-muted">
-                      No sellers found.
+                    <td colSpan={5} className="text-center py-5 text-muted">
+                      No sellers match the selected filter.
                     </td>
                   </tr>
                 ) : (
                   sellers.map((s) => (
                     <tr key={s.id}>
-                      <td>#{s.id}</td>
+                      <td className="text-muted fw-semibold">#{s.id}</td>
                       <td>
-                        <div className="fw-semibold">{s.business_name}</div>
+                        <div className="fw-bold text-dark">{s.business_name}</div>
                         {s.description && <div className="small text-muted">{s.description}</div>}
                       </td>
                       <td>{s.contact_phone || '—'}</td>
                       <td>
                         <span
-                          className={`badge text-uppercase ${
+                          className={`bb-pill ${
                             s.status === 'approved'
-                              ? 'bg-success'
+                              ? 'is-success'
                               : s.status === 'pending'
-                                ? 'bg-warning text-dark'
-                                : 'bg-danger'
+                              ? 'is-warning'
+                              : 'is-danger'
                           }`}
                         >
                           {s.status}
@@ -114,16 +120,16 @@ export const AdminSellersPage: React.FC = () => {
                           {s.status !== 'approved' && (
                             <button
                               type="button"
-                              className="btn btn-success btn-sm"
+                              className="btn btn-success btn-sm px-3"
                               onClick={() => handleApprove(s.id)}
                             >
-                              Approve
+                              <i className="fa-solid fa-check me-1" /> Approve
                             </button>
                           )}
                           {s.status !== 'suspended' && (
                             <button
                               type="button"
-                              className="btn btn-outline-danger btn-sm"
+                              className="btn btn-outline-danger btn-sm px-3"
                               onClick={() => handleSuspend(s.id)}
                             >
                               Suspend

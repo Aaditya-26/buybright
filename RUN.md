@@ -54,19 +54,21 @@ Create the tables:
 docker compose exec backend alembic upgrade head
 ```
 
-Add sample data:
+Add sample data (settings, catalog + sellers + demo customer, and subscription plans + coupons):
 
 ```cmd
-docker compose exec backend python -m scripts.<seed_name>
+docker compose exec backend python -m scripts.seed_settings
+docker compose exec backend python -m scripts.seed_catalog
+docker compose exec backend python -m scripts.seed_plans
 ```
 
-Create an admin (optional):
+Create an admin (if not already created):
 
 ```cmd
 docker compose exec backend python -m scripts.create_admin
 ```
 
-**For BuyBright**, replace `<seed_name>` with `seed_settings` first, then `seed_catalog`.
+See [LOGIN_CREDENTIALS.md](./LOGIN_CREDENTIALS.md) for all seeded Customer, Seller, and Admin login details and promo coupons.
 
 ---
 

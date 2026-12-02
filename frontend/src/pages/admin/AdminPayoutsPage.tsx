@@ -47,31 +47,37 @@ export const AdminPayoutsPage: React.FC = () => {
   };
 
   return (
-    <AdminLayout title="Seller Payout Approvals">
-      <div className="d-flex gap-2 mb-3">
+    <AdminLayout
+      title="Seller Payout Requests"
+      subtitle="Approve verified withdrawals or reject requests to automatically refund seller wallets"
+    >
+      <div className="bb-filter-pills">
         {['', 'pending', 'approved', 'rejected'].map((st) => (
           <button
             key={st || 'all'}
             type="button"
-            className={`btn btn-sm ${filter === st ? 'btn-dark' : 'btn-outline-dark'}`}
+            className={filter === st ? 'is-active' : ''}
             onClick={() => setFilter(st)}
           >
-            {st ? st.charAt(0).toUpperCase() + st.slice(1) : 'All'}
+            {st ? st.charAt(0).toUpperCase() + st.slice(1) : 'All Requests'}
           </button>
         ))}
       </div>
 
       {loading ? (
         <div className="text-center py-5">
-          <div className="spinner-border text-dark" role="status" />
+          <div className="spinner-border text-primary" role="status" />
         </div>
       ) : error ? (
-        <div className="alert alert-danger">{error}</div>
+        <div className="alert alert-danger rounded-3">{error}</div>
       ) : (
-        <div className="card shadow-sm border-0">
+        <div className="bb-admin-card">
+          <div className="card-head">
+            <h2>Payout Queue ({payouts.length})</h2>
+          </div>
           <div className="table-responsive">
-            <table className="table table-hover align-middle mb-0">
-              <thead className="table-light">
+            <table className="bb-admin-table">
+              <thead>
                 <tr>
                   <th>ID</th>
                   <th>Seller</th>
@@ -84,25 +90,25 @@ export const AdminPayoutsPage: React.FC = () => {
               <tbody>
                 {payouts.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-4 text-muted">
-                      No payout requests found.
+                    <td colSpan={6} className="text-center py-5 text-muted">
+                      No payout requests match this filter.
                     </td>
                   </tr>
                 ) : (
                   payouts.map((p) => (
                     <tr key={p.id}>
-                      <td>#{p.id}</td>
-                      <td className="fw-semibold">{p.business_name}</td>
-                      <td>INR {Number(p.amount).toLocaleString('en-IN')}</td>
+                      <td className="text-muted fw-semibold">#{p.id}</td>
+                      <td className="fw-bold text-dark">{p.business_name}</td>
+                      <td className="fw-bold text-dark">INR {Number(p.amount).toLocaleString('en-IN')}</td>
                       <td className="small text-muted">{p.notes || '—'}</td>
                       <td>
                         <span
-                          className={`badge text-uppercase ${
+                          className={`bb-pill ${
                             p.status === 'approved'
-                              ? 'bg-success'
+                              ? 'is-success'
                               : p.status === 'pending'
-                                ? 'bg-warning text-dark'
-                                : 'bg-danger'
+                              ? 'is-warning'
+                              : 'is-danger'
                           }`}
                         >
                           {p.status}
@@ -113,14 +119,14 @@ export const AdminPayoutsPage: React.FC = () => {
                           <div className="d-inline-flex gap-2">
                             <button
                               type="button"
-                              className="btn btn-success btn-sm"
+                              className="btn btn-success btn-sm px-3"
                               onClick={() => handleApprove(p.id)}
                             >
-                              Approve
+                              <i className="fa-solid fa-check me-1" /> Approve
                             </button>
                             <button
                               type="button"
-                              className="btn btn-outline-danger btn-sm"
+                              className="btn btn-outline-danger btn-sm px-3"
                               onClick={() => handleReject(p.id)}
                             >
                               Reject

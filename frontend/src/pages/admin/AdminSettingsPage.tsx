@@ -8,6 +8,7 @@ export const AdminSettingsPage: React.FC = () => {
   const [settings, setSettings] = useState<PlatformSetting[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadSettings = async () => {
@@ -33,61 +34,77 @@ export const AdminSettingsPage: React.FC = () => {
   }, []);
 
   const handleSave = async (key: string) => {
+    setSavingKey(key);
     try {
       await sellerAdminService.updateSetting(key, drafts[key] ?? '');
       showToast(`Setting "${key}" updated.`, 'success');
       await loadSettings();
     } catch (err: any) {
       showToast(err?.response?.data?.detail || 'Failed to update setting.', 'danger');
+    } finally {
+      setSavingKey(null);
     }
   };
 
   return (
-    <AdminLayout title="Platform Settings">
+    <AdminLayout
+      title="Platform Runtime Settings"
+      subtitle="Database-backed commission percentages, delivery fees, loyalty point rules, and security lockouts"
+    >
       {loading ? (
         <div className="text-center py-5">
-          <div className="spinner-border text-dark" role="status" />
+          <div className="spinner-border text-primary" role="status" />
         </div>
       ) : error ? (
-        <div className="alert alert-danger">{error}</div>
+        <div className="alert alert-danger rounded-3">{error}</div>
       ) : (
-        <div className="card shadow-sm border-0">
+        <div className="bb-admin-card">
+          <div className="card-head">
+            <div>
+              <h2>Configuration Parameters ({settings.length})</h2>
+              <div className="card-subtitle">Changes apply immediately to subsequent checkouts and logins</div>
+            </div>
+          </div>
           <div className="table-responsive">
-            <table className="table align-middle mb-0">
-              <thead className="table-light">
+            <table className="bb-admin-table">
+              <thead>
                 <tr>
-                  <th>Key</th>
+                  <th>Setting Key</th>
                   <th>Type</th>
                   <th>Description</th>
                   <th>Value</th>
-                  <th className="text-end">Save</th>
+                  <th className="text-end">Action</th>
                 </tr>
               </thead>
               <tbody>
-                {settings.map((s) => (
-                  <tr key={s.key}>
-                    <td className="fw-semibold"><code>{s.key}</code></td>
-                    <td><span className="badge bg-light text-dark border">{s.value_type}</span></td>
-                    <td className="small text-muted">{s.description || '—'}</td>
-                    <td style={{ minWidth: '180px' }}>
-                      <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        value={drafts[s.key] ?? ''}
-                        onChange={(e) => setDrafts((prev) => ({ ...prev, [s.key]: e.target.value }))}
-                      />
-                    </td>
-                    <td className="text-end">
-                      <button
-                        type="button"
-                        className="btn btn-dark btn-sm"
-                        onClick={() => handleSave(s.key)}
-                      >
-                        Save
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {settings.map((s) => {
+                  const isDirty = (drafts[s.key] ?? '') !== s.value;
+                  return (
+                    <tr key={s.key}>
+                      <td className="fw-bold"><code>{s.key}</code></td>
+                      <td><span className="bb-pill is-neutral">{s.value_type}</span></td>
+                      <td className="small text-muted">{s.description || '—'}</td>
+                      <td style={{ minWidth: '190px' }}>
+                        <input
+                          type="text"
+                          className="form-control form-control-sm"
+                          value={drafts[s.key] ?? ''}
+                          onChange={(e) => setDrafts((prev) => ({ ...prev, [s.key]: e.target.value }))}
+                        />
+                      </td>
+                      <td className="text-end">
+                        <button
+                          type="button"
+                          className={`btn btn-sm px-3 ${isDirty ? 'btn-primary' : 'btn-dark'}`}
+                          disabled={savingKey === s.key}
+                          onClick={() => handleSave(s.key)}
+                        >
+                          {savingKey === s.key ? 'Saving...' : 'Save'}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

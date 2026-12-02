@@ -90,6 +90,21 @@ def seed() -> None:
     default_pw_hash = hash_password("SellerPass123!")
 
     with SessionLocal() as db:
+        # 0. Seed 1 demo customer account for local testing
+        demo_customer = db.query(User).filter(User.email == "customer@buybright.com").first()
+        if demo_customer is None:
+            db.add(
+                User(
+                    email="customer@buybright.com",
+                    password_hash=hash_password("CustomerPass123!"),
+                    full_name="BuyBright Demo Customer",
+                    phone="+91 98201 11100",
+                    role=UserRole.CUSTOMER,
+                    is_active=True,
+                )
+            )
+            db.flush()
+
         # 1. Seed 3 approved sellers
         seller_profiles: list[SellerProfile] = []
         for s in SELLERS:

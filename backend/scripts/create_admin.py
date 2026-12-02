@@ -14,18 +14,31 @@ def main() -> None:
         raise SystemExit("Password must be 8 to 64 characters.")
 
     with SessionLocal() as db:
-        if db.scalar(select(User).where(User.email == email)):
-            raise SystemExit("A user with this email already exists.")
-        db.add(User(
-            email=email,
-            password_hash=hash_password(password),
-            full_name="Platform Admin",
-            role=UserRole.ADMIN,
-        ))
+        existing = db.scalar(select(User).where(User.email == email))
+        if existing is not None:
+            confirm = input(
+                f"User '{email}' (role={existing.role.value}) already exists. Reset password & ensure admin role? [y/N]: "
+            ).strip().lower()
+            if confirm != "y":
+                raise SystemExit("Aborted without changes.")
+            existing.password_hash = hash_password(password)
+            existing.role = UserRole.ADMIN
+            existing.is_active = True
+            db.commit()
+            print(f"Updated password and ensured admin role for '{email}'.")
+            return
+
+        db.add(
+            User(
+                email=email,
+                password_hash=hash_password(password),
+                full_name="Platform Admin",
+                role=UserRole.ADMIN,
+            )
+        )
         db.commit()
-    print("Admin created.")
+    print(f"Admin '{email}' created.")
 
 
 if __name__ == "__main__":
     main()
-

@@ -80,6 +80,9 @@ npm run dev
 ```
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
+### 5. Demo Logins & Seed Scripts
+See [LOGIN_CREDENTIALS.md](./LOGIN_CREDENTIALS.md) for all local **Customer**, **Seller**, and **Admin** login credentials, portal routes, coupon codes, and database seed commands.
+
 ## Author
 Designed and developed entirely by **Aaditya Vishwakarma**.
 
