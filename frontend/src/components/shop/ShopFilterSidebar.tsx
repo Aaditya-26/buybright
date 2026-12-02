@@ -9,17 +9,15 @@ import React, { useState, useMemo } from 'react';
 import type { Category, AvailabilityOption } from '../../types';
 
 export const POPULAR_MARKETPLACE_BRANDS = [
+  'Northstar Goods',
+  'Metro Supply',
+  'Everyday Essentials',
   'TechCore',
   'SoundWave',
   'UrbanWear',
   'HomeCraft',
-  'PureCare',
   'FitPro',
-  'PageCraft',
-  'BrightHome',
 ];
-
-export const POPULAR_DENTAL_BRANDS = POPULAR_MARKETPLACE_BRANDS;
 
 export const AVAILABLE_SIZES = [
   'All Sizes',
@@ -96,8 +94,8 @@ export const ShopFilterSidebar: React.FC<ShopFilterSidebarProps> = ({
 
   // Filtered brands based on local search input
   const visibleBrands = useMemo(() => {
-    if (!brandSearch.trim()) return POPULAR_DENTAL_BRANDS;
-    return POPULAR_DENTAL_BRANDS.filter((b) =>
+    if (!brandSearch.trim()) return POPULAR_MARKETPLACE_BRANDS;
+    return POPULAR_MARKETPLACE_BRANDS.filter((b) =>
       b.toLowerCase().includes(brandSearch.toLowerCase().trim())
     );
   }, [brandSearch]);

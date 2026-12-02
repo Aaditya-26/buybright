@@ -60,11 +60,11 @@ export const ShopTopFilterBar: React.FC<ShopTopFilterBarProps> = ({
           <i className="fa-solid fa-magnifying-glass search-inline-icon" />
           <input
             type="text"
-            placeholder="Search supplies, brands, files..."
+            placeholder="Search products, brands, categories..."
             value={searchQuery}
             onChange={(e) => onChangeSearchQuery(e.target.value)}
             className="search-inline-input"
-            aria-label="Search dental products"
+            aria-label="Search marketplace products"
           />
           {searchQuery && (
             <button

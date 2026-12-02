@@ -1,6 +1,8 @@
 import enum
 from decimal import Decimal
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import (CheckConstraint, Enum, ForeignKey, Numeric, String,
                         Text, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -8,6 +10,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 from app.models.mixins import TimestampMixin
 from app.models.seller_profile import SellerProfile
+
+if TYPE_CHECKING:
+    from app.models.payment import PaymentAttempt
 
 
 class OrderStatus(str, enum.Enum):
@@ -47,12 +52,21 @@ class Order(TimestampMixin, Base):
     points_discount: Mapped[Decimal] = mapped_column(
         Numeric(10, 2), default=Decimal("0.00"), server_default=text("0.00")
     )
+    coupon_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    coupon_discount: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), default=Decimal("0.00"), server_default=text("0.00")
+    )
     total_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     points_rate_snapshot: Mapped[int] = mapped_column(default=1)
     points_earned: Mapped[int] = mapped_column(default=0)
 
     seller_orders: Mapped[list["SellerOrder"]] = relationship(
         back_populates="order", cascade="all, delete-orphan"
+    )
+    payment_attempts: Mapped[list["PaymentAttempt"]] = relationship(
+        back_populates="order",
+        cascade="all, delete-orphan",
+        order_by="PaymentAttempt.id.desc()",
     )
 
 

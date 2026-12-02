@@ -1,7 +1,7 @@
 /**
  * BuyBright "Shop By Marketplace Categories" Component.
  * Features:
- * - 12 Dental specialty categories
+ * - 6 Curated Marketplace Categories
  * - Centered title, eyebrow tag, and subtitle
  * - High-definition photography thumbnails with floating icon badges
  * - Smooth horizontal scroll track with working Left & Right arrow controls
@@ -77,7 +77,27 @@ const CATEGORY_ITEMS: CategoryItem[] = [
   },
 ];
 
-export const CategoryGrid: React.FC<CategoryGridProps> = ({ onSelectCategory }) => {
+export const CategoryGrid: React.FC<CategoryGridProps> = ({ categories, onSelectCategory }) => {
+  const iconMap: Record<string, string> = {
+    electronics: 'fa-solid fa-laptop',
+    fashion: 'fa-solid fa-shirt',
+    'home-kitchen': 'fa-solid fa-kitchen-set',
+    beauty: 'fa-solid fa-wand-magic-sparkles',
+    sports: 'fa-solid fa-dumbbell',
+    books: 'fa-solid fa-book-open',
+  };
+
+  const displayItems: CategoryItem[] =
+    categories && categories.length > 0
+      ? categories.map((c) => ({
+          id: `cat-${c.id}`,
+          title: c.title,
+          slug: c.slug,
+          itemCount: c.count,
+          image: c.image,
+          icon: iconMap[c.slug] || 'fa-solid fa-tags',
+        }))
+      : CATEGORY_ITEMS;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -164,7 +184,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({ onSelectCategory }) 
           </button>
 
           <div className="pd-categories-cards-track" ref={scrollContainerRef}>
-            {CATEGORY_ITEMS.map((item) => (
+            {displayItems.map((item) => (
               <button
                 key={item.id}
                 type="button"

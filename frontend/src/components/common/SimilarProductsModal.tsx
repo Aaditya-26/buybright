@@ -1,7 +1,7 @@
 /**
  * BuyBright Similar Products Interactive Modal Component.
  * Triggered by the pulsing "View Similar" button on any Product Card.
- * Displays smart matching certified dental supplies using the EXACT same authentic
+ * Displays smart matching verified marketplace products using the EXACT same authentic
  * ProductCard component and design as the Home & Shop pages.
  */
 

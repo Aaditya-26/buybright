@@ -1,7 +1,7 @@
 /**
  * BuyBright Shop Header Banner Component.
  * Features:
- * - Interactive breadcrumbs (Home > Dental Shop)
+ * - Interactive breadcrumbs (Home > Shop All)
  * - Modern gradient header with e-commerce trust badges
  */
 

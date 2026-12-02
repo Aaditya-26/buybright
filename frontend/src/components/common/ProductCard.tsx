@@ -37,76 +37,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, brandColor, v
   const [isSimilarModalOpen, setIsSimilarModalOpen] = useState(false);
 
   // Stock & Options count for marketplace product variants (e.g. 2 options, 3 options, 4 options)
-  const numId = parseInt(String(product.id).replace(/\D/g, ''), 10) || 3;
-  const optionsCount = (numId % 3 === 0) ? 2 : (numId % 2 === 0) ? 3 : 4;
-  const stockCount = (numId % 4 === 0) ? 2 : (numId % 3 === 0) ? 5 : 8;
+  // Actual inventory count from backend product payload
+  const stockCount = typeof product.stock_count === 'number' ? product.stock_count : product.in_stock === false ? 0 : 10;
 
-  // Bright Points Loyalty Rewards (e.g. 10, 20, 30, 50 points based on product value)
-  const brightPoints = product.price >= 2500 ? 50 : product.price >= 1500 ? 30 : product.price >= 700 ? 20 : 10;
+  // Bright Points estimate based on default rule (1 pt per 100 INR)
+  const brightPoints = Math.floor(product.price / 100);
 
-  // Distinct realistic delivery speeds based on product characteristics
-  const getDeliveryEstimate = () => {
-    const rawId = String(product.id || '');
-    let charSum = 0;
-    for (let i = 0; i < rawId.length; i++) {
-      charSum += rawId.charCodeAt(i);
-    }
-    const variant = (charSum + (product.name ? product.name.length : 0)) % 5;
-
-    switch (variant) {
-      case 0:
-        return {
-          icon: 'fa-solid fa-bolt-lightning',
-          colorClass: 'badge-delivery-express',
-          label: 'Delivery:',
-          time: 'Tomorrow, 11 AM',
-          tag: 'Express Priority',
-        };
-      case 1:
-        return {
-          icon: 'fa-solid fa-truck-fast',
-          colorClass: 'badge-delivery-overnight',
-          label: 'Delivery:',
-          time: 'Tomorrow, 4 PM',
-          tag: 'Guaranteed Overnight',
-        };
-      case 2:
-        return {
-          icon: 'fa-solid fa-clock-rotate-left',
-          colorClass: 'badge-delivery-sameday',
-          label: 'Dispatch:',
-          time: 'Today in 4 hrs',
-          tag: 'Fast Track Dispatch',
-        };
-      case 3:
-        return {
-          icon: 'fa-solid fa-truck-fast',
-          colorClass: 'badge-delivery-air',
-          label: 'Delivery:',
-          time: 'In 2 Days, 2 PM',
-          tag: 'Tier-1 Air Corridor',
-        };
-      case 4:
-      default:
-        return {
-          icon: 'fa-solid fa-box-open',
-          colorClass: 'badge-delivery-standard',
-          label: 'Delivery:',
-          time: 'In 2-3 Days',
-          tag: 'Standard Care',
-        };
-    }
-  };
-
-  const deliveryEst = getDeliveryEstimate();
   const expiryDate = getProductExpiryDate(product);
 
-  // Discount text calculation
+  // Discount badge ONLY when genuine old_price > price exists on product
   const discountText =
     product.discount ||
-    (product.old_price
+    (product.old_price && product.old_price > product.price
       ? `${Math.round(((product.old_price - product.price) / product.old_price) * 100)}% Off`
-      : '20% Off');
+      : null);
 
   const handleWishlist = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -169,26 +113,39 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, brandColor, v
           </div>
 
           <Link to={`/shop/${product.id}`} className="product-card-img-link" title={`View details for ${product.name}`}>
-            <img src={product.image} alt={product.name} loading="lazy" decoding="async" />
+            <img
+              src={product.image}
+              alt={product.name}
+              loading="lazy"
+              decoding="async"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = '1';
+                  img.src = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80';
+                }
+              }}
+            />
           </Link>
 
-          {/* Distinct Floating ADD Badge with Options & Stock Count on Bottom-Right of Image */}
+          {/* Floating Stock & Quick-Add Badge on Bottom-Right of Image */}
           <div
             className="floating-image-add-badge"
             onClick={handleOpenVariantDrawer}
-            title={`View ${optionsCount} options / variants (${stockCount} in stock)`}
+            title={`Quick quantity selector (${stockCount} in stock)`}
           >
             <span className="floating-stock-tag">
-              <i className="fa-solid fa-layer-group" />
-              {optionsCount} Options
+              <i className="fa-solid fa-box" />
+              {stockCount > 0 ? `${stockCount} In Stock` : 'Out of Stock'}
             </span>
             <button
               type="button"
               className="btn-floating-add"
               onClick={handleOpenVariantDrawer}
-              aria-label={`View ${optionsCount} options for ${product.name}`}
+              aria-label={`Quick add quantities for ${product.name}`}
+              disabled={stockCount <= 0}
             >
-              <span>ADD</span>
+              <span>QTY</span>
               <i className="fa-solid fa-plus" />
             </button>
           </div>
@@ -211,40 +168,38 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, brandColor, v
               </Link>
             </h3>
 
-            {/* Delivery Speed Badge */}
-            <div
-              className={`product-delivery-badge ${deliveryEst.colorClass}`}
-              title={`Guaranteed Express Dispatch & Delivery (${deliveryEst.tag})`}
-            >
-              <i className={deliveryEst.icon} />
+            {/* Stock Availability Badge */}
+            <div className="product-delivery-badge badge-delivery-standard">
+              <i className="fa-solid fa-truck-fast" />
               <span>
-                {deliveryEst.label} <strong>{deliveryEst.time}</strong>
+                {stockCount > 0 ? <>In Stock: <strong>{stockCount} units</strong></> : <strong>Out of Stock</strong>}
               </span>
             </div>
 
-            {/* Batch & Warranty Expiry Date Badge */}
-            <div
-              className="product-expiry-badge"
-              title={`Verified Genuine Batch • Expiry/Warranty: ${expiryDate}`}
-            >
-              <span className="expiry-icon-wrap">
-                <i className="fa-regular fa-calendar-check" />
-              </span>
-              <span className="expiry-label">Exp:</span>
-              <strong className="expiry-val">{expiryDate}</strong>
-            </div>
+            {/* Optional Expiry Date Badge only when product actually defines one */}
+            {expiryDate && (
+              <div className="product-expiry-badge">
+                <span className="expiry-icon-wrap">
+                  <i className="fa-regular fa-calendar-check" />
+                </span>
+                <span className="expiry-label">Exp:</span>
+                <strong className="expiry-val">{expiryDate}</strong>
+              </div>
+            )}
 
             {/* Bright Points Loyalty Rewards Badge */}
-            <div
-              className="product-bright-points-badge"
-              title={`Earn ${brightPoints} Bright Points on this purchase`}
-            >
-              <span className="bright-points-coin-wrap">
-                <i className="fa-solid fa-coins" />
-              </span>
-              <span className="bright-points-text">Bright Points:</span>
-              <span className="bright-points-val">{brightPoints}</span>
-            </div>
+            {brightPoints > 0 && (
+              <div
+                className="product-bright-points-badge"
+                title={`Earn approx. ${brightPoints} Bright Points on this purchase`}
+              >
+                <span className="bright-points-coin-wrap">
+                  <i className="fa-solid fa-coins" />
+                </span>
+                <span className="bright-points-text">Bright Points:</span>
+                <span className="bright-points-val">{brightPoints}</span>
+              </div>
+            )}
           </div>
 
           <div className="product-info-actions">

@@ -1,6 +1,6 @@
 /**
  * BuyBright Unified AuthLayout Component.
- * Full-screen fixed dental background with elegant left-side bottom headline & paragraph,
+ * Full-screen marketplace background with elegant left-side bottom headline & paragraph,
  * and clean floating right-side form card.
  */
 
@@ -24,7 +24,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
           {/* Top Logo Card & Verified Badge */}
           <div className="auth-hero-top">
             <Link to="/" className="auth-main-logo-card" title="Return to BuyBright Store">
-              <img src="/images/logo.webp" alt="BuyBright" />
+              <img src="/images/logo.svg" alt="BuyBright" />
             </Link>
 
           </div>

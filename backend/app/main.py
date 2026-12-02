@@ -7,7 +7,7 @@ from sqlalchemy import text
 from app.core.config import settings
 from app.core.database import engine
 from app.core.redis_client import redis_client
-from app.routers import admin, auth, cart, catalog, orders, seller, wallet
+from app.routers import admin, auth, cart, catalog, community, engagement, orders, payments, seller, wallet
 
 # Configure standard logging to output errors and status messages
 logging.basicConfig(level=logging.INFO)
@@ -32,8 +32,11 @@ app.add_middleware(
 # Include Authentication & Authorization Router
 app.include_router(auth.router)
 app.include_router(catalog.router)
+app.include_router(engagement.router)
+app.include_router(community.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
+app.include_router(payments.router)
 app.include_router(seller.router)
 app.include_router(admin.router)
 app.include_router(wallet.router)

@@ -1,9 +1,9 @@
 /**
- * BuyBright Top Dental Bestsellers Page.
+ * BuyBright Top Marketplace Bestsellers Page.
  * Responsive, type-safe e-commerce catalog matching the master Shop Page design.
  * Includes:
  * - Dynamic Shop Header Banner with Hall of Fame credentials
- * - Top 3 Podium "National Dental Favorites" spotlight showcase
+ * - Top 3 Podium "Marketplace Favorites" spotlight showcase
  * - Sticky Desktop Filter Sidebar & Mobile Drawer
  * - Active filter badges strip & live search toolbar
  * - Multi-criteria sorting & Grid/List view toggle

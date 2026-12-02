@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.models import (Order, OrderStatus, Product, SellerOrder,
                         SellerProfile, SellerStatus, Setting, User, UserRole)
 from app.schemas.admin import AdminDashboardOut
+from app.services.engagement_service import record_audit_log
 
 
 def list_sellers(db: Session, status_filter: SellerStatus | None = None) -> list[SellerProfile]:
@@ -32,12 +33,20 @@ def approve_seller(db: Session, seller_id: int, admin_id: int) -> SellerProfile:
     if user and user.role == UserRole.CUSTOMER:
         user.role = UserRole.SELLER
 
+    record_audit_log(
+        db,
+        actor_user_id=admin_id,
+        action="seller_approved",
+        entity_type="seller_profile",
+        entity_id=seller.id,
+        details=f"Approved seller '{seller.business_name}'",
+    )
     db.commit()
     db.refresh(seller)
     return seller
 
 
-def suspend_seller(db: Session, seller_id: int) -> SellerProfile:
+def suspend_seller(db: Session, seller_id: int, admin_id: int | None = None) -> SellerProfile:
     seller = db.get(SellerProfile, seller_id)
     if not seller:
         raise HTTPException(
@@ -45,6 +54,14 @@ def suspend_seller(db: Session, seller_id: int) -> SellerProfile:
             detail="Seller profile not found",
         )
     seller.status = SellerStatus.SUSPENDED
+    record_audit_log(
+        db,
+        actor_user_id=admin_id,
+        action="seller_suspended",
+        entity_type="seller_profile",
+        entity_id=seller.id,
+        details=f"Suspended seller '{seller.business_name}'",
+    )
     db.commit()
     db.refresh(seller)
     return seller
@@ -78,8 +95,17 @@ def update_setting(db: Session, key: str, raw_value: str, admin_id: int) -> Sett
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Value must be 'true' or 'false'")
         cleaned = cleaned.lower()
 
+    old_val = setting.value
     setting.value = cleaned
     setting.updated_by_id = admin_id
+    record_audit_log(
+        db,
+        actor_user_id=admin_id,
+        action="setting_updated",
+        entity_type="setting",
+        entity_id=setting.key,
+        details=f"Updated setting '{setting.key}' from '{old_val}' to '{cleaned}'",
+    )
     db.commit()
     db.refresh(setting)
     return setting

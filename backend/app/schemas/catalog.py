@@ -40,6 +40,8 @@ class ProductOut(BaseModel):
     created_at: datetime
     category: CategorySummary
     seller: SellerSummary
+    average_rating: Decimal = Decimal("0.0")
+    reviews_count: int = 0
 
 
 class ProductListResponse(BaseModel):

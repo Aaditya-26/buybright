@@ -22,7 +22,38 @@ class UserOut(BaseModel):
     is_active: bool
 
 
+class UpdateProfileRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=150)
+    phone: str | None = Field(default=None, max_length=20)
+
+
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ForgotPasswordOut(BaseModel):
+    message: str
+
+
+class VerifyResetOtpRequest(BaseModel):
+    email: EmailStr
+    otp: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class VerifyResetOtpOut(BaseModel):
+    reset_token: str
+    message: str
+
+
+class ResetPasswordRequest(BaseModel):
+    reset_token: str = Field(min_length=16, max_length=128)
+    new_password: str = Field(min_length=8, max_length=64)
+
+
+class ResetPasswordOut(BaseModel):
+    message: str

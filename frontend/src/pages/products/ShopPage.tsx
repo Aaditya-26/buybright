@@ -211,32 +211,12 @@ export const ShopPage: React.FC<ShopPageProps> = ({ initialSearchQuery = '' }) =
         const matchesBrand = selectedBrands.some((b) => {
           const bClean = b.toLowerCase().trim();
           if (!bClean) return true;
-          if (prodBrand === bClean || prodBrand.includes(bClean) || bClean.includes(prodBrand)) {
-            return true;
-          }
-          if (prodName.includes(bClean)) {
-            return true;
-          }
-          // Special brand aliases & ID prefixes
-          if (bClean.includes('superendo') && (product.id.startsWith('se-') || prodBrand.includes('superendo') || prodName.includes('superendo'))) return true;
-          if (bClean.includes('3m') && (prodBrand.includes('3m') || prodName.includes('3m'))) return true;
-          if (bClean.includes('dentsply') && (prodBrand.includes('dentsply') || prodName.includes('dentsply'))) return true;
-          if (bClean.includes('gc') && (prodBrand.includes('gc') || prodName.includes('gc') || prodName.includes('fuji'))) return true;
-          if (bClean.includes('mani') && (prodBrand.includes('mani') || prodName.includes('mani'))) return true;
-          if (bClean.includes('shofu') && (prodBrand.includes('shofu') || prodName.includes('shofu'))) return true;
-          if (bClean.includes('vdw') && (prodBrand.includes('vdw') || prodName.includes('vdw') || prodName.includes('reciproc'))) return true;
-          if (bClean.includes('hu-friedy') && (prodBrand.includes('hu-friedy') || prodBrand.includes('friedy') || prodName.includes('friedy'))) return true;
-          if (bClean.includes('septodont') && (prodBrand.includes('septodont') || prodName.includes('septodont') || prodName.includes('biodentine'))) return true;
-          if (bClean.includes('brightcare') && (prodBrand.includes('brightcare') || prodName.includes('brightcare'))) return true;
-          if (bClean.includes('coltene') && (prodBrand.includes('coltene') || prodName.includes('coltene') || prodName.includes('hyflex'))) return true;
-          if (bClean.includes('woodpecker') && (prodBrand.includes('woodpecker') || prodName.includes('woodpecker'))) return true;
-          if (bClean.includes('waldent') && (prodBrand.includes('waldent') || prodName.includes('waldent'))) return true;
-          if (bClean.includes('ivoclar') && (prodBrand.includes('ivoclar') || prodName.includes('ivoclar') || prodName.includes('tetric'))) return true;
-          if (bClean.includes('kerr') && (prodBrand.includes('kerr') || prodName.includes('kerr') || prodName.includes('optibond'))) return true;
-          if (bClean.includes('ultradent') && (prodBrand.includes('ultradent') || prodName.includes('ultradent') || prodName.includes('opalescence'))) return true;
-          if (bClean.includes('medicept') && (prodBrand.includes('medicept') || prodName.includes('medicept'))) return true;
-
-          return false;
+          return (
+            prodBrand === bClean ||
+            prodBrand.includes(bClean) ||
+            bClean.includes(prodBrand) ||
+            prodName.includes(bClean)
+          );
         });
         if (!matchesBrand) return false;
       }

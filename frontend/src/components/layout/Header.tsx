@@ -759,22 +759,22 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
             {isAuthenticated && user ? (
               <Link to="/profile" className="pd-action-box account-box" title={`Signed in as ${user.name}`}>
                 <div className="action-icon-circle" style={{ background: '#ecfeff', color: 'var(--color-cyan-teal)' }}>
-                  <i className="fa-solid fa-user-doctor" />
+                  <i className="fa-solid fa-user-check" />
                 </div>
                 <div className="action-text-col">
-                  <span className="action-label" style={{ color: '#0d9488' }}>  Account</span>
+                  <span className="action-label" style={{ color: '#0d9488' }}>My Account</span>
                   <span className="action-val" style={{ maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {user.name.replace('  ', '')} <i className="fa-solid fa-angle-down" />
+                    {user.name.trim()} <i className="fa-solid fa-angle-down" />
                   </span>
                 </div>
               </Link>
             ) : (
-              <Link to="/login" className="pd-action-box account-box" title="Doctor Login / Register">
+              <Link to="/login" className="pd-action-box account-box" title="Sign In / Register">
                 <div className="action-icon-circle">
                   <i className="fa-solid fa-user" />
                 </div>
                 <div className="action-text-col">
-                  <span className="action-label">Doctor Portal</span>
+                  <span className="action-label">Account</span>
                   <span className="action-val">
                     Sign In <i className="fa-solid fa-angle-down" />
                   </span>
@@ -791,12 +791,12 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
                 aria-label={`My Account - ${user.name}`}
               >
                 <div className="mobile-user-icon-circle">
-                  <i className="fa-solid fa-user-doctor" />
+                  <i className="fa-solid fa-user-check" />
                 </div>
                 <div className="mobile-user-label-col">
                   <span className="mobile-user-greeting">My Account</span>
                   <span className="mobile-user-name-text">
-                    {user.name.startsWith(' ') ? user.name.split(' ')[0] + ' ' + (user.name.split(' ')[1] || '') : '  ' + user.name.split(' ')[0]}
+                    {user.name.trim().split(' ')[0]}
                   </span>
                 </div>
               </Link>
@@ -804,8 +804,8 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
               <Link
                 to="/login"
                 className="pd-mobile-user-profile-btn"
-                title="Doctor Sign In / Register"
-                aria-label="Doctor Sign In"
+                title="Sign In / Register"
+                aria-label="Sign In"
               >
                 <div className="mobile-user-icon-circle">
                   <i className="fa-solid fa-user" />
@@ -989,11 +989,11 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
             <div className="mobile-drawer-account-card">
               <div className="account-card-main">
                 <div className="account-avatar-circle">
-                  <i className="fa-solid fa-user-doctor" />
+                  <i className="fa-solid fa-user-check" />
                 </div>
                 <div className="account-user-info">
                   <span className="account-badge">
-                    <i className="fa-solid fa-circle-check" /> Verified Doctor
+                    <i className="fa-solid fa-circle-check" /> Verified Member
                   </span>
                   <h4 className="account-user-name">{user.name}</h4>
                   <span className="account-user-meta">
@@ -1052,9 +1052,9 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
                   <i className="fa-solid fa-user" />
                 </div>
                 <div className="account-user-info">
-                  <span className="account-badge guest-badge">Doctor Portal</span>
+                  <span className="account-badge guest-badge">BuyBright Account</span>
                   <h4 className="account-user-name">My Account</h4>
-                  <span className="account-user-meta">Login for GST invoice &amp; tracking</span>
+                  <span className="account-user-meta">Login for orders, wallet &amp; tracking</span>
                 </div>
               </div>
               <div className="account-guest-buttons">
@@ -1064,7 +1064,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   <i className="fa-solid fa-arrow-right-to-bracket" />
-                  <span>Doctor Sign In / Register</span>
+                  <span>Sign In / Register</span>
                 </Link>
               </div>
             </div>
@@ -1178,7 +1178,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
                   onClick={() => setIsMobileMenuOpen(false)}
                   style={{ background: 'linear-gradient(135deg, #008080, #005f60)', color: '#fff' }}
                 >
-                  <i className="fa-solid fa-user-doctor" />
+                  <i className="fa-solid fa-user-check" />
                   <span>My Account ({user.name})</span>
                 </Link>
                 <button
@@ -1197,7 +1197,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchSubmit }) => {
             ) : (
               <Link to="/login" className="btn-mobile-login" onClick={() => setIsMobileMenuOpen(false)}>
                 <i className="fa-regular fa-user" />
-                <span>Doctor Sign In / Register</span>
+                <span>Sign In / Register</span>
               </Link>
             )}
             <a href="tel:+918806488054" className="mobile-support-link">

@@ -1,12 +1,12 @@
 /**
- * BuyBright Modern Product Detail & Dental Procurement View.
+ * BuyBright Modern Product Detail View.
  * Enterprise-grade, type-safe e-commerce product page featuring:
  * - Dynamic Multi-Angle Image Gallery with Zoom & Lightbox
- * - Brand Certification & Genuine Warranty Badges
- * - Interactive B2B Bulk Pricing Matrix & GST ITC Breakdown
- * - Size, Shade & Volume Variant Selection
+ * - Seller Verification & Genuine Warranty Badges
+ * - Interactive Bulk Pricing Matrix & GST ITC Breakdown
+ * - Size, Color & Edition Variant Selection
  * - Live Pincode Delivery Transit Calculator
- * - Deep-Dive Tabs: Overview, Technical Specifications, Protocol (IFU), and Verified Doctor Reviews
+ * - Deep-Dive Tabs: Overview, Technical Specifications, Packaging, and Verified Buyer Reviews
  * - Reusable Related Products Carousel
  */
 
@@ -14,6 +14,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import type { Product } from '../../types';
 import { catalogService } from '../../services/catalogService';
+import {
+  engagementService,
+  PriceHistoryPoint,
+  ProductReviewsSummary,
+} from '../../services/engagementService';
+import { PriceHistoryChart } from '../../components/common/PriceHistoryChart';
+import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useToast } from '../../context/ToastContext';
@@ -22,7 +29,7 @@ import { Badge } from '../../components/common/Badge';
 import { ProductCard } from '../../components/common/ProductCard';
 import { SEO } from '../../components/common/SEO';
 
-// Horizontal Dental Product Variant Model
+// Horizontal Product Variant Model
 export interface ProductVariantItem {
   id: string;
   sku: string;
@@ -48,338 +55,25 @@ export interface GalleryMediaItem {
   title: string;
 }
 
-/**
- * Generate authentic consumer marketplace horizontal variants with stock, delivery, and Bright Points
- */
-const getProductHorizontalVariants = (prod: Product): ProductVariantItem[] => {
-  const cat = (prod.category || '').toLowerCase();
-  const base = prod.price;
-  const baseImg = prod.image;
-
-  if (cat.includes('elect') || cat.includes('gadget') || cat.includes('tech') || cat.includes('phone') || cat.includes('audio')) {
-    return [
-      {
-        id: `${prod.id}-128gb-blk`,
-        sku: `BB-ELC-128-BLK-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (128 GB - Midnight Black)`,
-        variantLabel: '128 GB • Midnight Black',
-        image: baseImg,
-        price: base,
-        old_price: Math.round(base * 1.25),
-        discount: '20% OFF',
-        brightPoints: 50,
-        deliveryTime: 'Delivered by Tomorrow, 2 PM',
-        inStock: true,
-        stockCount: 18,
-        tag: 'Bestseller',
-      },
-      {
-        id: `${prod.id}-256gb-slv`,
-        sku: `BB-ELC-256-SLV-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (256 GB - Silver Aluminum)`,
-        variantLabel: '256 GB • Silver Aluminum',
-        image: baseImg,
-        price: Math.round(base * 1.15),
-        old_price: Math.round(base * 1.38),
-        discount: '17% OFF',
-        brightPoints: 75,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 9,
-        tag: 'Popular',
-      },
-      {
-        id: `${prod.id}-512gb-gray`,
-        sku: `BB-ELC-512-GRY-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (512 GB - Space Gray)`,
-        variantLabel: '512 GB • Space Gray Pro',
-        image: baseImg,
-        price: Math.round(base * 1.35),
-        old_price: Math.round(base * 1.65),
-        discount: '18% OFF',
-        brightPoints: 100,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 4,
-        tag: 'Pro Tier',
-      },
-      {
-        id: `${prod.id}-1tb-gold`,
-        sku: `BB-ELC-1TB-GLD-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (1 TB - Champagne Gold)`,
-        variantLabel: '1 TB • Limited Edition Gold',
-        image: baseImg,
-        price: Math.round(base * 1.6),
-        old_price: Math.round(base * 2.0),
-        discount: '20% OFF',
-        brightPoints: 150,
-        deliveryTime: 'Special Order Dispatch',
-        inStock: false,
-        stockCount: 0,
-        tag: 'Out of Stock',
-      },
-    ];
-  }
-
-  if (cat.includes('fash') || cat.includes('apparel') || cat.includes('cloth') || cat.includes('wear')) {
-    return [
-      {
-        id: `${prod.id}-m-navy`,
-        sku: `BB-FAS-M-NVY-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Size M - Classic Navy)`,
-        variantLabel: 'Size M • Classic Navy Blue',
-        image: baseImg,
-        price: base,
-        old_price: Math.round(base * 1.3),
-        discount: '23% OFF',
-        brightPoints: 20,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 25,
-        tag: 'Most Popular',
-      },
-      {
-        id: `${prod.id}-l-black`,
-        sku: `BB-FAS-L-BLK-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Size L - Onyx Black)`,
-        variantLabel: 'Size L • Onyx Black',
-        image: baseImg,
-        price: base,
-        old_price: Math.round(base * 1.3),
-        discount: '23% OFF',
-        brightPoints: 20,
-        deliveryTime: 'Delivered by Tomorrow, 2 PM',
-        inStock: true,
-        stockCount: 14,
-      },
-      {
-        id: `${prod.id}-xl-gray`,
-        sku: `BB-FAS-XL-GRY-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Size XL - Heather Gray)`,
-        variantLabel: 'Size XL • Heather Gray',
-        image: baseImg,
-        price: Math.round(base * 1.05),
-        old_price: Math.round(base * 1.35),
-        discount: '22% OFF',
-        brightPoints: 25,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 6,
-      },
-      {
-        id: `${prod.id}-combo-3pk`,
-        sku: `BB-FAS-COMBO-3PK-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Value Pack of 3 Assorted)`,
-        variantLabel: 'Multi-Pack Bundle (Pack of 3)',
-        image: baseImg,
-        price: Math.round(base * 2.6),
-        old_price: Math.round(base * 3.6),
-        discount: '28% OFF',
-        brightPoints: 60,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 8,
-        tag: 'Value Bundle',
-      },
-    ];
-  }
-
-  if (cat.includes('home') || cat.includes('kitchen') || cat.includes('cook') || cat.includes('appliance')) {
-    return [
-      {
-        id: `${prod.id}-std-single`,
-        sku: `BB-HMK-STD-1PC-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Standard Unit)`,
-        variantLabel: 'Standard Unit (1 Pc)',
-        image: baseImg,
-        price: base,
-        old_price: Math.round(base * 1.2),
-        discount: '17% OFF',
-        brightPoints: 30,
-        deliveryTime: 'Delivered by Tomorrow, 2 PM',
-        inStock: true,
-        stockCount: 16,
-        tag: 'Standard',
-      },
-      {
-        id: `${prod.id}-deluxe-set`,
-        sku: `BB-HMK-DLX-SET-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Deluxe Plus Set with Accessories)`,
-        variantLabel: 'Deluxe Set (+ Complete Accessory Kit)',
-        image: baseImg,
-        price: Math.round(base * 1.35),
-        old_price: Math.round(base * 1.7),
-        discount: '21% OFF',
-        brightPoints: 45,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 7,
-        tag: 'Deluxe Edition',
-      },
-      {
-        id: `${prod.id}-family-2pk`,
-        sku: `BB-HMK-FAM-2PK-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Family Pack of 2)`,
-        variantLabel: 'Family Duo Pack (Set of 2 Units)',
-        image: baseImg,
-        price: Math.round(base * 1.85),
-        old_price: Math.round(base * 2.4),
-        discount: '23% OFF',
-        brightPoints: 60,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 11,
-        tag: 'Twin Pack',
-      },
-    ];
-  }
-
-  if (cat.includes('beauty') || cat.includes('care') || cat.includes('wellness') || cat.includes('cosmetic')) {
-    return [
-      {
-        id: `${prod.id}-50ml-daily`,
-        sku: `BB-BTY-50ML-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (50 ml Essential)`,
-        variantLabel: '50 ml • Daily Essential Care',
-        image: baseImg,
-        price: base,
-        old_price: Math.round(base * 1.25),
-        discount: '20% OFF',
-        brightPoints: 15,
-        deliveryTime: 'Delivered by Tomorrow, 2 PM',
-        inStock: true,
-        stockCount: 30,
-        tag: 'Best Seller',
-      },
-      {
-        id: `${prod.id}-100ml-pump`,
-        sku: `BB-BTY-100ML-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (100 ml Economy Pump)`,
-        variantLabel: '100 ml • Value Dispenser Pump',
-        image: baseImg,
-        price: Math.round(base * 1.65),
-        old_price: Math.round(base * 2.1),
-        discount: '21% OFF',
-        brightPoints: 30,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 12,
-        tag: 'Value Size',
-      },
-      {
-        id: `${prod.id}-gift-trio`,
-        sku: `BB-BTY-TRIO-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Luxury Gift Set of 3)`,
-        variantLabel: 'Gift Box Collection (3 Items)',
-        image: baseImg,
-        price: Math.round(base * 2.5),
-        old_price: Math.round(base * 3.3),
-        discount: '24% OFF',
-        brightPoints: 50,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 5,
-        tag: 'Gift Pack',
-      },
-    ];
-  }
-
-  if (cat.includes('sport') || cat.includes('fit') || cat.includes('gym') || cat.includes('outdoor')) {
-    return [
-      {
-        id: `${prod.id}-std-edition`,
-        sku: `BB-SPT-STD-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Standard Athletic Edition)`,
-        variantLabel: 'Standard Athletic Edition',
-        image: baseImg,
-        price: base,
-        old_price: Math.round(base * 1.25),
-        discount: '20% OFF',
-        brightPoints: 25,
-        deliveryTime: 'Delivered in 24-48 hrs',
-        inStock: true,
-        stockCount: 20,
-        tag: 'Top Rated',
-      },
-      {
-        id: `${prod.id}-pro-heavy`,
-        sku: `BB-SPT-PRO-${prod.id.slice(0, 4).toUpperCase()}`,
-        name: `${prod.name} (Pro Heavy Duty Training)`,
-        variantLabel: 'Pro Performance Heavy Duty',
-        image: baseImg,
-        price: Math.round(base * 1.3),
-        old_price: Math.round(base * 1.65),
-        discount: '21% OFF',
-        brightPoints: 40,
-        deliveryTime: 'Delivered by Tomorrow, 2 PM',
-        inStock: true,
-        stockCount: 9,
-        tag: 'Pro Grade',
-      },
-    ];
-  }
-
-  // Default / Books & Stationery & General Marketplace
-  return [
-    {
-      id: `${prod.id}-std-ed`,
-      sku: `BB-BKS-STD-${prod.id.slice(0, 4).toUpperCase()}`,
-      name: `${prod.name} (Standard Edition)`,
-      variantLabel: 'Standard Paperback / Single Unit',
-      image: baseImg,
-      price: base,
-      old_price: Math.round(base * 1.2),
-      discount: '17% OFF',
-      brightPoints: 15,
-      deliveryTime: 'Delivered by Tomorrow, 2 PM',
-      inStock: true,
-      stockCount: 22,
-      tag: 'Bestseller',
-    },
-    {
-      id: `${prod.id}-hardcover`,
-      sku: `BB-BKS-HC-${prod.id.slice(0, 4).toUpperCase()}`,
-      name: `${prod.name} (Deluxe Hardcover / Premium Edition)`,
-      variantLabel: 'Deluxe Hardcover / Collector Edition',
-      image: baseImg,
-      price: Math.round(base * 1.35),
-      old_price: Math.round(base * 1.7),
-      discount: '21% OFF',
-      brightPoints: 30,
-      deliveryTime: 'Delivered in 24-48 hrs',
-      inStock: true,
-      stockCount: 7,
-      tag: 'Collector',
-    },
-    {
-      id: `${prod.id}-bundle-box`,
-      sku: `BB-BKS-BOX-${prod.id.slice(0, 4).toUpperCase()}`,
-      name: `${prod.name} (Collector Box Set)`,
-      variantLabel: 'Complete Collection Box Set',
-      image: baseImg,
-      price: Math.round(base * 2.2),
-      old_price: Math.round(base * 2.9),
-      discount: '24% OFF',
-      brightPoints: 50,
-      deliveryTime: 'Delivered in 24-48 hrs',
-      inStock: true,
-      stockCount: 4,
-      tag: 'Complete Box Set',
-    },
-  ];
-};
-
-
-
 export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { cart, addToCart, updateQuantity } = useCart();
+  const { user, isAuthenticated } = useAuth();
+  const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { showToast } = useToast();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [priceHistory, setPriceHistory] = useState<PriceHistoryPoint[]>([]);
+  const [reviewsSummary, setReviewsSummary] = useState<ProductReviewsSummary | null>(null);
+  const [hasPriceAlert, setHasPriceAlert] = useState(false);
+  const [alertTargetPrice, setAlertTargetPrice] = useState('');
+  const [alertLoading, setAlertLoading] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Gallery & Interaction States
@@ -388,9 +82,6 @@ export const ProductDetailPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'description' | 'specs' | 'packaging' | 'guidelines' | 'reviews'>('description');
   const isWishlisted = product ? isInWishlist(product.id) : false;
   const [isCompared, setIsCompared] = useState<boolean>(false);
-
-  // Direct Out-of-Stock Requested Variant IDs tracking
-  const [requestedVariantIds, setRequestedVariantIds] = useState<Set<string>>(new Set());
 
   // Ref for thumbnail strip horizontal scroll
   const thumbnailsRef = useRef<HTMLDivElement>(null);
@@ -420,9 +111,21 @@ export const ProductDetailPage: React.FC = () => {
         const prod = await catalogService.getProductById(id);
         if (prod) {
           setProduct(prod);
-          document.title = `${prod.name} | BuyBright Supplies`;
-          const related = await catalogService.getRelatedProducts(prod.category, prod.id, 6);
+          document.title = `${prod.name} | BuyBright Marketplace`;
+          const [related, hist, revSummary] = await Promise.all([
+            catalogService.getRelatedProducts(prod.category, prod.id, 6),
+            engagementService.getPriceHistory(prod.id).catch(() => []),
+            engagementService.getProductReviews(prod.id).catch(() => null),
+          ]);
           setRelatedProducts(related);
+          setPriceHistory(hist);
+          setReviewsSummary(revSummary);
+          if (isAuthenticated && user?.role === 'customer') {
+            const alerts = await engagementService.listPriceAlerts().catch(() => []);
+            const found = alerts.find((a) => String(a.product_id) === String(prod.id));
+            setHasPriceAlert(Boolean(found));
+            if (found?.target_price) setAlertTargetPrice(String(found.target_price));
+          }
         } else {
           setProduct(null);
         }
@@ -473,60 +176,31 @@ export const ProductDetailPage: React.FC = () => {
     );
   }
 
-  // Multi-angle gallery media items (including uploaded gallery and video demo)
+  // Multi-angle gallery media items (including uploaded gallery)
   const productGalleryImages: string[] = (product as any).galleryImages && Array.isArray((product as any).galleryImages) && (product as any).galleryImages.length > 0
     ? (product as any).galleryImages
     : [];
-
-  const productVideoUrl: string = (product as any).videoUrl || 'https://assets.mixkit.co/videos/preview/mixkit-dentist-examining-a-patients-teeth-41443-large.mp4';
 
   const galleryMedia: GalleryMediaItem[] = [
     {
       id: 'img-main',
       type: 'image',
       url: product.image,
-      title: `${product.name} - Front Angle`,
-    },
-    {
-      id: 'video-demo',
-      type: 'video',
-      url: product.image,
-      videoUrl: productVideoUrl,
-      title: 'Application & Handling Video',
+      title: `${product.name} - Front View`,
     },
     ...(productGalleryImages.length > 0
       ? productGalleryImages.map((gUrl: string, idx: number) => ({
           id: `img-custom-${idx}`,
           type: 'image' as const,
           url: gUrl,
-          title: `${product.name} - Angle ${idx + 2}`,
+          title: `${product.name} - View ${idx + 2}`,
         }))
       : [
           {
             id: 'img-angle-2',
             type: 'image' as const,
-            url: product.image.includes('materials')
-              ? '/images/cat_materials_1787401998270.jpg'
-              : '/images/cat_endodontic_1787401934680.jpg',
-            title: `${product.name} - Packaging Angle`,
-          },
-          {
-            id: 'img-angle-3',
-            type: 'image' as const,
-            url: '/images/cat_instruments_1787401955005.jpg',
-            title: `${product.name} - Macro Texture Angle`,
-          },
-          {
-            id: 'img-angle-4',
-            type: 'image' as const,
-            url: '/images/cat_consumables_1787401910059.jpg',
-            title: `${product.name} - Operatory Setup Angle`,
-          },
-          {
-            id: 'img-angle-5',
-            type: 'image' as const,
-            url: '/images/cat_equipment_1787401977793.jpg',
-            title: `${product.name} - Technical Angle`,
+            url: product.image,
+            title: `${product.name} - Detail View`,
           },
         ]),
   ];
@@ -534,23 +208,13 @@ export const ProductDetailPage: React.FC = () => {
   const currentMedia = galleryMedia[selectedImageIndex] || galleryMedia[0];
   const galleryImages = galleryMedia.map((m) => m.url);
 
-  // Horizontal Variants list
-  const horizontalVariants = getProductHorizontalVariants(product);
-
-  // Pricing calculations
+  // Honest pricing & points directly from live product data
   const basePrice = product.price;
-  const oldPrice = product.old_price || Math.round(basePrice * 1.22);
+  const oldPrice = product.old_price && product.old_price > basePrice ? product.old_price : undefined;
   const discountText =
-    product.discount || `${Math.round(((oldPrice - basePrice) / oldPrice) * 100)}% Off`;
-  const gstAmount = Math.round(basePrice * 0.12);
-  const priceExGst = basePrice - gstAmount;
-  const brightPoints = horizontalVariants[0]?.brightPoints ?? Math.max(20, Math.round(basePrice * 0.01));
-
-  // Helper to query quantity of a specific variant in active cart
-  const getVariantQuantity = (variantId: string) => {
-    const found = cart.find((item) => item.product.id === variantId);
-    return found ? found.quantity : 0;
-  };
+    product.discount ||
+    (oldPrice ? `${Math.round(((oldPrice - basePrice) / oldPrice) * 100)}% Off` : undefined);
+  const brightPoints = Math.floor(basePrice / 100);
 
   // Small Thumbnail Gallery Navigation Handlers
   const handlePrevImage = () => {
@@ -604,30 +268,60 @@ export const ProductDetailPage: React.FC = () => {
     showToast(`Proceeding to checkout with "${product.name.slice(0, 24)}..."`, 'info');
   };
 
-  // Handle Add / Increment Variant directly from Horizontal Card
-  const handleAddVariant = (variant: ProductVariantItem) => {
-    const configuredProduct: Product = {
-      ...product,
-      id: variant.id,
-      name: variant.name,
-      price: variant.price,
-      old_price: variant.old_price,
-      discount: variant.discount,
-      image: variant.image,
-      size: variant.variantLabel,
-      in_stock: variant.inStock,
-    };
-    addToCart(configuredProduct, 1);
+  // Toggle Price Drop Alert
+  const handleTogglePriceAlert = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!product) return;
+    if (!isAuthenticated) {
+      showToast('Please sign in to set a price alert.', 'info');
+      navigate('/login');
+      return;
+    }
+    setAlertLoading(true);
+    try {
+      if (hasPriceAlert && !alertTargetPrice.trim()) {
+        await engagementService.deletePriceAlert(product.id);
+        setHasPriceAlert(false);
+        showToast('Price drop alert removed.', 'info');
+      } else {
+        const parsedTarget = alertTargetPrice.trim() ? Number(alertTargetPrice) : undefined;
+        await engagementService.upsertPriceAlert(product.id, parsedTarget);
+        setHasPriceAlert(true);
+        showToast('Price drop alert saved!', 'success', 'Price Alert');
+      }
+    } catch (err: any) {
+      showToast(err?.response?.data?.detail || 'Could not update price alert.', 'danger');
+    } finally {
+      setAlertLoading(false);
+    }
   };
 
-  // Handle Request Out-of-Stock Variant directly without popup form
-  const handleRequestStock = (variant: ProductVariantItem) => {
-    setRequestedVariantIds((prev) => new Set(prev).add(variant.id));
-    showToast(
-      `✓ Stock request registered for "${variant.name}". We will alert yourvia WhatsApp/SMS once restocked!`,
-      'success',
-      'Stock Alert Registered'
-    );
+  // Submit Customer Product Review
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!product) return;
+    if (!isAuthenticated) {
+      showToast('Please sign in to write a review.', 'info');
+      navigate('/login');
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      await engagementService.submitReview(product.id, {
+        rating: reviewRating,
+        title: reviewTitle.trim(),
+        comment: reviewComment.trim(),
+      });
+      const updated = await engagementService.getProductReviews(product.id);
+      setReviewsSummary(updated);
+      setReviewTitle('');
+      setReviewComment('');
+      showToast('Review submitted!', 'success');
+    } catch (err: any) {
+      showToast(err?.response?.data?.detail || 'Could not submit review.', 'danger');
+    } finally {
+      setSubmittingReview(false);
+    }
   };
 
   // Handle Wishlist Toggle
@@ -655,7 +349,7 @@ export const ProductDetailPage: React.FC = () => {
       setPincodeStatus({
         checked: true,
         valid: true,
-        msg: '⚡ Delivery in 24-48 Hours with Temperature-Controlled Cold Chain.',
+        msg: '⚡ Estimated standard delivery in 2-4 business days across serviceable PINs.',
       });
     } else {
       setPincodeStatus({
@@ -932,12 +626,20 @@ export const ProductDetailPage: React.FC = () => {
 
               <h1 className="product-detail-title">{product.name}</h1>
 
-              {/* Rating & Social Proof */}
+              {/* Rating & Seller Summary */}
               <div className="detail-rating-row">
-                <Rating rating={product.rating} reviewsCount={product.reviews_count} />
+                <Rating
+                  rating={Number(reviewsSummary?.average_rating ?? product.rating ?? 0)}
+                  reviewsCount={reviewsSummary?.review_count ?? product.reviews_count ?? 0}
+                />
                 <span className="rating-divider">•</span>
                 <span className="clinics-ordered-tag">
-                  <i className="fa-solid fa-users text-teal" /> 4,800+ Verified Buyers
+                  <i className="fa-solid fa-box text-teal" />{' '}
+                  {typeof product.stock_count === 'number'
+                    ? `${product.stock_count} Units in Stock`
+                    : product.in_stock
+                    ? 'In Stock'
+                    : 'Out of Stock'}
                 </span>
                 <span className="rating-divider">•</span>
                 <span className="main-bright-points-tag">
@@ -946,13 +648,13 @@ export const ProductDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Price Card & Tax Summary */}
+            {/* Price Card & Summary */}
             <div className="procurement-price-card">
               <div className="price-primary-row">
                 <div className="price-values">
-                  <span className="detail-price-main">₹{basePrice.toLocaleString('en-IN')}</span>
+                  <span className="detail-price-main">INR {basePrice.toLocaleString('en-IN')}</span>
                   {oldPrice && (
-                    <span className="detail-price-mrp">MRP ₹{oldPrice.toLocaleString('en-IN')}</span>
+                    <span className="detail-price-mrp">MRP INR {oldPrice.toLocaleString('en-IN')}</span>
                   )}
                   {discountText && <span className="detail-discount-tag">{discountText}</span>}
                 </div>
@@ -964,9 +666,9 @@ export const ProductDetailPage: React.FC = () => {
               </div>
 
               <div className="tax-credit-summary">
-                <i className="fa-solid fa-receipt text-teal" />
+                <i className="fa-solid fa-store text-teal" />
                 <span>
-                  Save <strong>₹{gstAmount.toLocaleString('en-IN')}</strong> via GST Input Tax Credit (Base: ₹{priceExGst.toLocaleString('en-IN')})
+                  Sold by <strong>{product.brand}</strong> • All prices inclusive of applicable taxes
                 </span>
               </div>
 
@@ -1063,142 +765,68 @@ export const ProductDetailPage: React.FC = () => {
               )}
             </div>
 
-            {/* More Variants & Options — Horizontal Product Cards Suite */}
+            {/* Live Price History Chart & Price Drop Alert */}
             <div className="product-more-variants-section">
               <div className="variants-section-header">
                 <div className="variants-title-block">
-                  <i className="fa-solid fa-layer-group text-teal" />
+                  <i className="fa-solid fa-chart-line text-teal" />
                   <div>
-                    <h3 className="variants-heading">More Variants &amp; Packaging</h3>
-                    <p className="variants-subheading">Choose from certified shades, sizes &amp; quantity packs</p>
+                    <h3 className="variants-heading">Price History &amp; Drop Alert</h3>
+                    <p className="variants-subheading">Real-time recorded price trend from the marketplace database</p>
                   </div>
                 </div>
-                <span className="badge-variants-count">
-                  {horizontalVariants.length} Options Available
-                </span>
+                {hasPriceAlert && (
+                  <span className="badge bg-success">Alert Active</span>
+                )}
               </div>
 
-              <div className="horizontal-variants-list">
-                {horizontalVariants.map((item) => {
-                  const currentQty = getVariantQuantity(item.id);
-                  const isRequested = requestedVariantIds.has(item.id);
-
-                  return (
-                    <div
-                      key={item.id}
-                      className={`horizontal-variant-card ${!item.inStock ? 'is-out-of-stock' : ''}`}
-                    >
-                      {/* Left: Product Thumbnail */}
-                      <div className="h-variant-image-wrapper">
-                        <img src={item.image} alt={item.name} className="h-variant-img" />
-                        {item.tag && (
-                          <span className={`h-variant-tag ${!item.inStock ? 'tag-oos' : ''}`}>
-                            {item.tag}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Middle: Name, Delivery, Bright Points, Stock */}
-                      <div className="h-variant-details">
-                        <h4 className="h-variant-title">{item.name}</h4>
-                        <div className="h-variant-meta-row">
-                          {/* Bright Points Badge */}
-                          <span className="h-variant-points">
-                            <i className="fa-solid fa-gem" /> Bright Points {item.brightPoints}
-                          </span>
-
-                          {/* Delivery info */}
-                          <span className="h-variant-delivery">
-                            <i className="fa-solid fa-truck-fast" /> {item.deliveryTime}
-                          </span>
-                        </div>
-
-                        {/* Stock Status Indicator */}
-                        <div className="h-variant-stock-row">
-                          {item.inStock ? (
-                            <span className="h-stock-badge in-stock">
-                              <span className="stock-dot pulse-green" />
-                              <strong>In Stock</strong>
-                              {item.stockCount > 0 && item.stockCount < 3 && (
-                                <span className="h-low-stock-alert" style={{ color: '#d97706', fontWeight: 600, marginLeft: '6px' }}>
-                                  ({item.stockCount} in stock)
-                                </span>
-                              )}
-                            </span>
-                          ) : (
-                            <span className="h-stock-badge out-of-stock">
-                              <span className="stock-dot red" />
-                              <strong>Out of Stock</strong>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Right: Price, Offer & Action Area (Interactive Qty Counter or Direct Request) */}
-                      <div className="h-variant-actions">
-                        <div className="h-variant-pricing">
-                          <span className="h-variant-price">₹{item.price.toLocaleString('en-IN')}</span>
-                          <div className="h-variant-mrp-row">
-                            <span className="h-variant-mrp">MRP ₹{item.old_price.toLocaleString('en-IN')}</span>
-                            <span className="h-variant-discount">{item.discount}</span>
-                          </div>
-                        </div>
-
-                        {item.inStock ? (
-                          currentQty > 0 ? (
-                            <div className="h-variant-qty-counter">
-                              <button
-                                type="button"
-                                className="btn-v-qty minus"
-                                onClick={() => updateQuantity(item.id, currentQty - 1)}
-                                aria-label="Decrease quantity"
-                                title="Decrease quantity"
-                              >
-                                <i className="fa-solid fa-minus" />
-                              </button>
-                              <span className="v-qty-val">{currentQty}</span>
-                              <button
-                                type="button"
-                                className="btn-v-qty plus"
-                                onClick={() => updateQuantity(item.id, currentQty + 1)}
-                                aria-label="Increase quantity"
-                                title="Increase quantity"
-                              >
-                                <i className="fa-solid fa-plus" />
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              className="btn-h-variant-add"
-                              onClick={() => handleAddVariant(item)}
-                              title={`Add ${item.variantLabel} to cart`}
-                            >
-                              <i className="fa-solid fa-plus" />
-                              <span>ADD</span>
-                            </button>
-                          )
-                        ) : isRequested ? (
-                          <span className="btn-h-variant-requested" title="Stock request registered">
-                            <i className="fa-solid fa-circle-check" />
-                            <span>Requested</span>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn-h-variant-request"
-                            onClick={() => handleRequestStock(item)}
-                            title={`Request ${item.variantLabel}`}
-                          >
-                            <i className="fa-solid fa-bell" />
-                            <span>Request</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="card border p-3 mb-3">
+                <PriceHistoryChart points={priceHistory} productName={product.name} />
               </div>
+
+              <form onSubmit={handleTogglePriceAlert} className="d-flex flex-wrap gap-2 align-items-center">
+                <input
+                  type="number"
+                  min={1}
+                  step="1"
+                  className="form-control form-control-sm"
+                  style={{ maxWidth: '220px' }}
+                  placeholder={`Target INR (< ${basePrice})`}
+                  value={alertTargetPrice}
+                  onChange={(e) => setAlertTargetPrice(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-sm btn-outline-primary"
+                  disabled={alertLoading}
+                >
+                  {alertLoading
+                    ? 'Saving...'
+                    : hasPriceAlert
+                    ? 'Update Price Alert'
+                    : 'Notify Me on Price Drop'}
+                </button>
+                {hasPriceAlert && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-danger"
+                    disabled={alertLoading}
+                    onClick={async () => {
+                      setAlertLoading(true);
+                      try {
+                        await engagementService.deletePriceAlert(product.id);
+                        setHasPriceAlert(false);
+                        setAlertTargetPrice('');
+                        showToast('Price alert removed.', 'info');
+                      } finally {
+                        setAlertLoading(false);
+                      }
+                    }}
+                  >
+                    Remove Alert
+                  </button>
+                )}
+              </form>
             </div>
 
             {/* Direct WhatsApp Row */}
@@ -1257,7 +885,7 @@ export const ProductDetailPage: React.FC = () => {
               onClick={() => setActiveTab('reviews')}
             >
               <i className="fa-solid fa-star" />
-              <span>Reviews ({product.reviews_count})</span>
+              <span>Reviews ({reviewsSummary?.review_count ?? product.reviews_count ?? 0})</span>
             </button>
           </div>
 
@@ -1309,7 +937,7 @@ export const ProductDetailPage: React.FC = () => {
                       </tr>
                       <tr>
                         <th>Product Model / SKU</th>
-                        <td>{(product as any).sku || `PD-${product.id.toUpperCase()}-2026`}</td>
+                        <td>{(product as any).sku || `BB-${product.id.toUpperCase()}-2026`}</td>
                       </tr>
                       <tr>
                         <th>Size / Dimensions</th>
@@ -1400,8 +1028,8 @@ export const ProductDetailPage: React.FC = () => {
                     />
                   ) : (
                     <div style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
-                      <i className="fa-solid fa-stethoscope" style={{ fontSize: '2rem', marginBottom: '10px', color: '#cbd5e1' }} />
-                      <p>Usage guidelines and protocol are not available for this product.</p>
+                      <i className="fa-solid fa-book-open" style={{ fontSize: '2rem', marginBottom: '10px', color: '#cbd5e1' }} />
+                      <p>Usage guidelines and care instructions are not available for this product.</p>
                     </div>
                   )}
                 </div>
@@ -1410,71 +1038,119 @@ export const ProductDetailPage: React.FC = () => {
 
 
 
-            {/* Tab 4: Verified Doctor Reviews */}
+            {/* Tab 4: Verified Buyer Reviews */}
             {activeTab === 'reviews' && (
               <div className="tab-pane reviews-pane">
                 <div className="reviews-summary-header">
                   <div className="score-box">
-                    <span className="score-big">{product.rating.toFixed(1)}</span>
-                    <Rating rating={product.rating} reviewsCount={product.reviews_count} />
-                    <span className="score-desc">Based on {product.reviews_count} verified buyer ratings</span>
+                    <span className="score-big">
+                      {Number(reviewsSummary?.average_rating ?? product.rating ?? 0).toFixed(1)}
+                    </span>
+                    <Rating
+                      rating={Number(reviewsSummary?.average_rating ?? product.rating ?? 0)}
+                      reviewsCount={reviewsSummary?.review_count ?? product.reviews_count ?? 0}
+                    />
+                    <span className="score-desc">
+                      Based on {reviewsSummary?.review_count ?? 0} customer{' '}
+                      {(reviewsSummary?.review_count ?? 0) === 1 ? 'review' : 'reviews'}
+                    </span>
                   </div>
 
                   <div className="rating-bars-box">
-                    {[
-                      { star: 5, pct: 88 },
-                      { star: 4, pct: 10 },
-                      { star: 3, pct: 2 },
-                      { star: 2, pct: 0 },
-                      { star: 1, pct: 0 },
-                    ].map((row) => (
-                      <div key={row.star} className="rating-bar-row">
-                        <span className="star-label">{row.star} ★</span>
-                        <div className="bar-track">
-                          <div className="bar-fill" style={{ width: `${row.pct}%` }} />
+                    {[5, 4, 3, 2, 1].map((star) => {
+                      const total = reviewsSummary?.review_count || 0;
+                      const cnt = reviewsSummary?.rating_breakdown?.[star] || 0;
+                      const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
+                      return (
+                        <div key={star} className="rating-bar-row">
+                          <span className="star-label">{star} ★</span>
+                          <div className="bar-track">
+                            <div className="bar-fill" style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className="pct-label">{pct}%</span>
                         </div>
-                        <span className="pct-label">{row.pct}%</span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
-                <div className="doctor-reviews-list">
-                  <div className="doctor-review-card">
-                    <div className="review-meta-row">
-                      <div className="doctor-info">
-                        <strong>Sameer Deshmukh</strong>
-                        <span>Verified Buyer • Pune, Maharashtra</span>
-                      </div>
-                      <span className="verified-badge">
-                        <i className="fa-solid fa-circle-check" /> Verified Purchase
-                      </span>
+                <form onSubmit={handleSubmitReview} className="card bg-light border-0 p-3 mb-4">
+                  <h5 className="h6 fw-bold mb-2">Write a Review</h5>
+                  <div className="row g-2 mb-2">
+                    <div className="col-sm-3">
+                      <select
+                        className="form-select form-select-sm"
+                        value={reviewRating}
+                        onChange={(e) => setReviewRating(Number(e.target.value))}
+                      >
+                        {[5, 4, 3, 2, 1].map((s) => (
+                          <option key={s} value={s}>{s} Stars</option>
+                        ))}
+                      </select>
                     </div>
-                    <Rating rating={5} />
-                    <h5 className="review-heading">Outstanding product precision and consistent batch quality!</h5>
-                    <p className="review-text">
-                      We ordered multiple units for our office. The efficiency and build quality are on par with international standards. Prompt delivery within 36 hours with pristine packaging.
-                    </p>
-                    <span className="review-date">Reviewed 4 days ago</span>
+                    <div className="col-sm-9">
+                      <input
+                        type="text"
+                        className="form-control form-control-sm"
+                        placeholder="Review headline"
+                        value={reviewTitle}
+                        onChange={(e) => setReviewTitle(e.target.value)}
+                        required
+                        minLength={3}
+                      />
+                    </div>
                   </div>
+                  <textarea
+                    className="form-control form-control-sm mb-2"
+                    rows={2}
+                    placeholder="Share your honest experience with this product..."
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    required
+                    minLength={5}
+                  />
+                  <div>
+                    <button
+                      type="submit"
+                      className="btn btn-sm btn-primary"
+                      disabled={submittingReview}
+                    >
+                      {submittingReview ? 'Submitting...' : 'Submit Review'}
+                    </button>
+                  </div>
+                </form>
 
-                  <div className="doctor-review-card">
-                    <div className="review-meta-row">
-                      <div className="doctor-info">
-                        <strong>Ananya Kulkarni</strong>
-                        <span>Verified Buyer • Mumbai, Maharashtra</span>
-                      </div>
-                      <span className="verified-badge">
-                        <i className="fa-solid fa-circle-check" /> Verified Purchase
-                      </span>
+                <div className="doctor-reviews-list">
+                  {(!reviewsSummary || reviewsSummary.reviews.length === 0) ? (
+                    <div className="text-muted py-3">
+                      No customer reviews yet. Be the first to review this product!
                     </div>
-                    <Rating rating={5} />
-                    <h5 className="review-heading">Genuine stock with valid GST invoicing</h5>
-                    <p className="review-text">
-                      Excellent pricing compared to local retail, and we received a valid GST tax invoice. Highly recommended for regular orders.
-                    </p>
-                    <span className="review-date">Reviewed 1 week ago</span>
-                  </div>
+                  ) : (
+                    reviewsSummary.reviews.map((rev) => (
+                      <div key={rev.id} className="doctor-review-card">
+                        <div className="review-meta-row">
+                          <div className="doctor-info">
+                            <strong>{rev.author_name}</strong>
+                            <span>
+                              {new Date(rev.created_at).toLocaleDateString('en-IN', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </span>
+                          </div>
+                          {rev.is_verified_purchase && (
+                            <span className="verified-badge">
+                              <i className="fa-solid fa-circle-check" /> Verified Purchase
+                            </span>
+                          )}
+                        </div>
+                        <Rating rating={rev.rating} />
+                        <h5 className="review-heading">{rev.title}</h5>
+                        <p className="review-text">{rev.comment}</p>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}

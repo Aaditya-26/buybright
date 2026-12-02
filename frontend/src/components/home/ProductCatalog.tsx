@@ -1,6 +1,6 @@
 /**
  * BuyBright Product Catalog Component.
- * Displays dental supplies with responsive left/right navigation arrows,
+ * Displays marketplace products with responsive left/right navigation arrows,
  * smooth horizontal scrolling, touch support, and active scroll indicators.
  */
 

@@ -30,10 +30,12 @@ const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage').t
 const SellerProductsPage = lazy(() => import('../pages/seller/SellerProductsPage').then((m) => ({ default: m.SellerProductsPage })));
 const SellerOrdersPage = lazy(() => import('../pages/seller/SellerOrdersPage').then((m) => ({ default: m.SellerOrdersPage })));
 const SellerEarningsPage = lazy(() => import('../pages/seller/SellerEarningsPage').then((m) => ({ default: m.SellerEarningsPage })));
+const SupportTicketsPage = lazy(() => import('../pages/user/SupportTicketsPage').then((m) => ({ default: m.SupportTicketsPage })));
 const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
 const AdminSellersPage = lazy(() => import('../pages/admin/AdminSellersPage').then((m) => ({ default: m.AdminSellersPage })));
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })));
 const AdminPayoutsPage = lazy(() => import('../pages/admin/AdminPayoutsPage').then((m) => ({ default: m.AdminPayoutsPage })));
+const AdminTicketsPage = lazy(() => import('../pages/admin/AdminTicketsPage').then((m) => ({ default: m.AdminTicketsPage })));
 const WalletPage = lazy(() => import('../pages/WalletPage').then((m) => ({ default: m.WalletPage })));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
@@ -76,6 +78,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ searchQuery }) => {
         <Route path="/returns-refunds" element={<ReturnPolicyPage />} />
         <Route path="/refund-policy" element={<ReturnPolicyPage />} />
         <Route path="/profile" element={<UserProfilePage />} />
+        <Route path="/tickets" element={<SupportTicketsPage />} />
         <Route path="/wallet" element={<WalletPage />} />
 
         {/* Shopping Cart & Checkout Placeholders */}
@@ -108,6 +111,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ searchQuery }) => {
         <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
         <Route path="/admin/sellers" element={<AdminSellersPage />} />
         <Route path="/admin/payouts" element={<AdminPayoutsPage />} />
+        <Route path="/admin/tickets" element={<AdminTicketsPage />} />
         <Route path="/admin/settings" element={<AdminSettingsPage />} />
         <Route path="/admin/*" element={<Navigate to="/admin/dashboard" replace />} />
 

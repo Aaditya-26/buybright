@@ -109,3 +109,13 @@ def request_my_payout(
     db: Session = Depends(get_db),
 ):
     return wallet_service.request_seller_payout(db, user.id, data.amount, data.notes)
+
+
+@router.get("/stock-movements")
+def get_my_stock_movements(
+    product_id: int | None = None,
+    user: User = Depends(require_roles(UserRole.SELLER)),
+    db: Session = Depends(get_db),
+):
+    from app.services import engagement_service
+    return engagement_service.list_seller_stock_movements(db, user.id, product_id)

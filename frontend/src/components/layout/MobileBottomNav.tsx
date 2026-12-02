@@ -116,7 +116,7 @@ export const MobileBottomNav: React.FC = () => {
           aria-label={isAuthenticated ? (user?.name || 'My Account') : 'Sign In'}
         >
           <div className="nav-icon-box">
-            <i className={isAuthenticated ? 'fa-solid fa-user-doctor' : 'fa-solid fa-user'} />
+            <i className={isAuthenticated ? 'fa-solid fa-user-check' : 'fa-solid fa-user'} />
           </div>
           <span className="nav-item-label">{isAuthenticated ? 'Account' : 'Profile'}</span>
           {isAccount && <span className="active-dot" />}

@@ -1,9 +1,9 @@
 /**
- * BuyBright 3-Banner Asymmetric Promotional Showcase Component (Original Design).
- * Unified CSS Grid layout:
- * - Card 1 (Top-Left): Medicept Extreme Lite (₹1,761/-)
- * - Card 2 (Bottom-Left): Gufic Pure Flufic-150 (₹255/-)
- * - Card 3 (Right Spanned): 3M ESPE Express XT Light Body (₹2,943/-)
+ * BuyBright 3-Banner Asymmetric Promotional Showcase Component.
+ * Unified CSS Grid layout showcasing top marketplace collections:
+ * - Card 1 (Top-Left): Electronics & Audio
+ * - Card 2 (Bottom-Left): Beauty & Personal Care
+ * - Card 3 (Right Spanned): Fashion & Apparel
  */
 
 import React from 'react';
@@ -23,24 +23,24 @@ interface ShowcaseCardsProps {
 
 export const ShowcaseCards: React.FC<ShowcaseCardsProps> = ({ id = 'showcase', items, banners }) => {
   const b1 = banners?.[0] || {
-    image: items?.[0]?.image || '/images/showcase_medicept.png',
-    alt: 'Medicept Extreme Lite - Because Every Restoration Begins With The Right Impression - ₹1,761/-',
-    title: 'Shop Medicept Extreme Lite - ₹1,761/-',
-    link: '/shop?category=materials',
+    image: items?.[0]?.image || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900&auto=format&fit=crop&q=80',
+    alt: 'Studio Wireless Audio & Smart Electronics',
+    title: 'Shop Wireless Headphones & Tech Gear',
+    link: '/shop?category=electronics',
   };
 
   const b2 = banners?.[1] || {
-    image: items?.[1]?.image || '/images/showcase_flufic.png',
-    alt: 'Gufic Pure Flufic-150 - Trusted Relief From Fungal Infections - ₹255/-',
-    title: 'Shop Gufic Pure Flufic-150 - ₹255/-',
-    link: '/shop?category=consumables',
+    image: items?.[1]?.image || 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop&q=80',
+    alt: 'Everyday Skincare & Personal Care Essentials',
+    title: 'Explore Beauty & Personal Care Deals',
+    link: '/shop?category=beauty',
   };
 
   const b3 = banners?.[2] || {
-    image: items?.[2]?.image || '/images/showcase_3mespe.png',
-    alt: '3M ESPE Express XT Light Body - Because Margins Leave No Room for Error - ₹2,943/-',
-    title: 'Shop 3M ESPE Express XT Light Body - ₹2,943/-',
-    link: '/brands/3m-espe',
+    image: items?.[2]?.image || 'https://images.unsplash.com/photo-1445205170230-053b83016050?w=900&auto=format&fit=crop&q=80',
+    alt: 'Curated Fashion, Footwear & Accessories',
+    title: 'Shop Trending Fashion & Apparel',
+    link: '/shop?category=fashion',
   };
 
   return (

@@ -7,7 +7,9 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import Category, Product, SellerProfile, SellerStatus
-from app.schemas.catalog import CategoryOut, ProductListResponse
+from app.schemas.catalog import (CategoryOut, CategorySummary,
+                                 ProductListResponse, ProductOut, SellerSummary)
+from app.services.engagement_service import get_review_stats_map
 
 SortOption = Literal["newest", "price_asc", "price_desc", "name_asc"]
 
@@ -116,9 +118,29 @@ def list_products(
     )
 
     total_pages = max(1, math.ceil(total / page_size)) if total > 0 else 1
+    stats_map = get_review_stats_map(db, [p.id for p in items])
+    serialized = [
+        ProductOut(
+            id=p.id,
+            seller_id=p.seller_id,
+            category_id=p.category_id,
+            name=p.name,
+            description=p.description,
+            price=p.price,
+            stock=p.stock,
+            image_url=p.image_url,
+            is_active=p.is_active,
+            created_at=p.created_at,
+            category=CategorySummary.model_validate(p.category),
+            seller=SellerSummary.model_validate(p.seller),
+            average_rating=stats_map.get(p.id, (Decimal("0.0"), 0))[0],
+            reviews_count=stats_map.get(p.id, (Decimal("0.0"), 0))[1],
+        )
+        for p in items
+    ]
 
     return ProductListResponse(
-        items=items,
+        items=serialized,
         total=total,
         page=page,
         page_size=page_size,
@@ -126,7 +148,7 @@ def list_products(
     )
 
 
-def get_product(db: Session, product_id: int) -> Product:
+def get_product(db: Session, product_id: int) -> ProductOut:
     product = (
         _public_products_query(db)
         .options(joinedload(Product.category), joinedload(Product.seller))
@@ -138,4 +160,20 @@ def get_product(db: Session, product_id: int) -> Product:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Product not found",
         )
-    return product
+    avg, cnt = get_review_stats_map(db, [product.id]).get(product.id, (Decimal("0.0"), 0))
+    return ProductOut(
+        id=product.id,
+        seller_id=product.seller_id,
+        category_id=product.category_id,
+        name=product.name,
+        description=product.description,
+        price=product.price,
+        stock=product.stock,
+        image_url=product.image_url,
+        is_active=product.is_active,
+        created_at=product.created_at,
+        category=CategorySummary.model_validate(product.category),
+        seller=SellerSummary.model_validate(product.seller),
+        average_rating=avg,
+        reviews_count=cnt,
+    )

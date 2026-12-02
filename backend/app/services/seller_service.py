@@ -10,6 +10,8 @@ from app.schemas.catalog import ProductOut
 from app.schemas.order import OrderItemOut, SellerOrderOut
 from app.schemas.seller import (SellerEarningsOut, SellerProductCreate,
                                 SellerProductUpdate, SellerProfileCreate)
+from app.services.engagement_service import (record_price_history,
+                                             record_stock_movement)
 
 
 def apply_seller_profile(db: Session, user: User, data: SellerProfileCreate) -> SellerProfile:
@@ -83,6 +85,27 @@ def create_seller_product(db: Session, user_id: int, data: SellerProductCreate) 
         is_active=True,
     )
     db.add(product)
+    db.flush()
+    record_price_history(
+        db,
+        product_id=product.id,
+        old_price=None,
+        new_price=product.price,
+        changed_by_id=user_id,
+        reason="Initial product listing",
+    )
+    if product.stock > 0:
+        record_stock_movement(
+            db,
+            product_id=product.id,
+            delta=product.stock,
+            stock_after=product.stock,
+            movement_type="initial_stock",
+            actor_user_id=user_id,
+            reference_type="product",
+            reference_id=product.id,
+            note="Initial inventory on product creation",
+        )
     db.commit()
     return (
         db.query(Product)
@@ -103,6 +126,9 @@ def update_seller_product(
             detail="Product not found",
         )
 
+    old_price = product.price
+    old_stock = product.stock
+
     if data.category_id is not None:
         cat = db.get(Category, data.category_id)
         if not cat or not cat.is_active:
@@ -115,10 +141,30 @@ def update_seller_product(
         product.name = data.name.strip()
     if data.description is not None:
         product.description = data.description
-    if data.price is not None:
+    if data.price is not None and data.price != old_price:
         product.price = data.price
-    if data.stock is not None:
+        record_price_history(
+            db,
+            product_id=product.id,
+            old_price=old_price,
+            new_price=data.price,
+            changed_by_id=user_id,
+            reason="Seller price update",
+        )
+    if data.stock is not None and data.stock != old_stock:
+        delta = data.stock - old_stock
         product.stock = data.stock
+        record_stock_movement(
+            db,
+            product_id=product.id,
+            delta=delta,
+            stock_after=data.stock,
+            movement_type="seller_adjustment",
+            actor_user_id=user_id,
+            reference_type="product",
+            reference_id=product.id,
+            note="Seller inventory adjustment",
+        )
     if data.image_url is not None:
         product.image_url = data.image_url
     if data.is_active is not None:

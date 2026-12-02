@@ -125,7 +125,7 @@ export const HomePage: React.FC<HomePageProps> = ({ searchQuery }) => {
           "name": "BuyBright",
           "url": "https://buybright.com",
           "logo": "https://buybright.com/images/logo.svg",
-          "image": "https://buybright.com/images/f1.png",
+          "image": "https://buybright.com/images/logo.svg",
           "description": "India's modern multi-seller marketplace for electronics, fashion, home & kitchen, beauty, sports, and books.",
           "telephone": "+91-98765-43210",
           "priceRange": "₹₹",

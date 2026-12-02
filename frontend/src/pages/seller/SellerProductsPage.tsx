@@ -7,6 +7,12 @@ import {
   type SellerProduct,
   type SellerProfile,
 } from '../../services/sellerAdminService';
+import {
+  communityService,
+  type SellerPlanItem,
+  type SellerSubscriptionItem,
+} from '../../services/communityService';
+import { engagementService, type StockMovementItem } from '../../services/engagementService';
 import type { Category } from '../../types';
 import { SellerLayout } from './SellerLayout';
 
@@ -15,6 +21,10 @@ export const SellerProductsPage: React.FC = () => {
   const { showToast } = useToast();
 
   const [products, setProducts] = useState<SellerProduct[]>([]);
+  const [stockMovements, setStockMovements] = useState<StockMovementItem[]>([]);
+  const [sellerPlans, setSellerPlans] = useState<SellerPlanItem[]>([]);
+  const [sellerSub, setSellerSub] = useState<SellerSubscriptionItem | null>(null);
+  const [planLoading, setPlanLoading] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [profile, setProfile] = useState<SellerProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,12 +49,18 @@ export const SellerProductsPage: React.FC = () => {
     setError(null);
     try {
       if (user?.role === 'seller') {
-        const [prods, cats] = await Promise.all([
+        const [prods, cats, moves, plansRes, curSub] = await Promise.all([
           sellerAdminService.listSellerProducts(),
           catalogService.getCategories(),
+          engagementService.listSellerStockMovements().catch(() => []),
+          communityService.listPlans().catch(() => ({ seller_plans: [], prime_plans: [] })),
+          communityService.getSellerSubscription().catch(() => null),
         ]);
         setProducts(prods);
         setCategories(cats);
+        setStockMovements(moves);
+        setSellerPlans(plansRes.seller_plans || []);
+        setSellerSub(curSub);
         if (cats.length > 0 && categoryId === 0) {
           setCategoryId(Number(cats[0].id));
         }
@@ -195,7 +211,54 @@ export const SellerProductsPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="row g-4">
+        <>
+          {sellerPlans.length > 0 && (
+            <div className="card shadow-sm border-0 p-3 mb-4 bg-light">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                  <span className="badge bg-primary me-2">Seller Plan</span>
+                  <strong>
+                    {sellerSub
+                      ? `${sellerSub.plan.name} (${sellerSub.plan.commission_percent}% commission)`
+                      : 'Default Platform Plan'}
+                  </strong>
+                  {sellerSub && (
+                    <span className="small text-muted ms-2">
+                      Valid until {new Date(sellerSub.expires_at).toLocaleDateString('en-IN')}
+                    </span>
+                  )}
+                </div>
+                <div className="d-flex flex-wrap gap-2">
+                  {sellerPlans.map((plan) => {
+                    const isCurrent = sellerSub?.plan.id === plan.id;
+                    return (
+                      <button
+                        key={plan.id}
+                        type="button"
+                        disabled={isCurrent || planLoading}
+                        className={`btn btn-sm ${isCurrent ? 'btn-success' : 'btn-outline-primary'}`}
+                        onClick={async () => {
+                          setPlanLoading(true);
+                          try {
+                            const updated = await communityService.subscribeSellerPlan(plan.id);
+                            setSellerSub(updated);
+                            showToast(`Subscribed to ${plan.name}!`, 'success');
+                          } catch (err: any) {
+                            showToast(err?.response?.data?.detail || 'Subscription failed.', 'danger');
+                          } finally {
+                            setPlanLoading(false);
+                          }
+                        }}
+                      >
+                        {plan.name} ({plan.commission_percent}% fee • INR {plan.monthly_price}/mo)
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="row g-4">
           <div className="col-lg-4">
             <form className="card shadow-sm border-0 p-4" onSubmit={handleCreateProduct}>
               <h2 className="h5 mb-3">Add New Product</h2>
@@ -342,8 +405,43 @@ export const SellerProductsPage: React.FC = () => {
                 </table>
               </div>
             </div>
+
+            {stockMovements.length > 0 && (
+              <div className="card shadow-sm border-0 p-4 mt-4">
+                <h3 className="h6 fw-bold mb-3">Inventory Stock Movement History</h3>
+                <div className="table-responsive" style={{ maxHeight: '240px' }}>
+                  <table className="table table-sm align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Reason</th>
+                        <th>Change</th>
+                        <th>Stock After</th>
+                        <th>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {stockMovements.slice(0, 15).map((mv) => (
+                        <tr key={mv.id}>
+                          <td className="small fw-semibold">{mv.product_name}</td>
+                          <td className="small"><code>{mv.movement_type}</code></td>
+                          <td className={`small fw-bold ${mv.delta >= 0 ? 'text-success' : 'text-danger'}`}>
+                            {mv.delta >= 0 ? `+${mv.delta}` : mv.delta}
+                          </td>
+                          <td className="small">{mv.stock_after}</td>
+                          <td className="small text-muted">
+                            {new Date(mv.created_at).toLocaleDateString('en-IN')}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         </div>
+        </>
       )}
     </SellerLayout>
   );

@@ -5,7 +5,7 @@
  * - Direct Google Authentication with official multi-color SVG icon
  * - Direct Apple Authentication with official Apple logo SVG icon
  * - Interactive math captcha challenge for security
- * - Streamlined, distraction-free doctor login interface
+ * - Streamlined, distraction-free BuyBright sign-in interface
  */
 
 import React, { useState } from 'react';
@@ -104,23 +104,27 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    showToast('Authenticating with Google Account...', 'info');
-    await login({ identifier: ' johndoe@buybright.com', password: 'password123' });
-    navigate(from, { replace: true });
+  const handleGoogleLogin = () => {
+    showToast(
+      'Google Sign-In is coming soon. Please sign in using your registered email and password.',
+      'info',
+      'BuyBright Auth'
+    );
   };
 
-  const handleAppleLogin = async () => {
-    showToast('Authenticating with Apple ID...', 'info');
-    await login({ identifier: ' johndoe@buybright.com', password: 'password123' });
-    navigate(from, { replace: true });
+  const handleAppleLogin = () => {
+    showToast(
+      'Apple Sign-In is coming soon. Please sign in using your registered email and password.',
+      'info',
+      'BuyBright Auth'
+    );
   };
 
   return (
     <AuthLayout activeTab="login">
       <SEO
-        title="Doctor &amp;Login"
-        description="Sign in to your BuyBright account to access personalized tier pricing, order tracking, and GST tax invoices."
+        title="Sign In"
+        description="Sign in to your BuyBright account to track orders, redeem Bright Points, and shop across verified marketplace sellers."
         canonicalUrl="https://buybright.com/login"
       />
       {/* Top Navigation Tabs */}

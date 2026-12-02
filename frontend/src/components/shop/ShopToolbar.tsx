@@ -50,10 +50,10 @@ export const ShopToolbar: React.FC<ShopToolbarProps> = ({
           {totalCount > 0 ? (
             <p className="toolbar-count-text">
               Showing <span className="highlight-count">{startIndex + 1}–{Math.min(endIndex, totalCount)}</span> of{' '}
-              <span className="highlight-count">{totalCount}</span> dental supplies
+              <span className="highlight-count">{totalCount}</span> products
             </p>
           ) : (
-            <p className="toolbar-count-text">No matching supplies found</p>
+            <p className="toolbar-count-text">No matching products found</p>
           )}
         </div>
 

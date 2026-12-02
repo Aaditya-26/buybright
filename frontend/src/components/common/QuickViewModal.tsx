@@ -1,6 +1,6 @@
 /**
  * BuyBright Quick View Modal Component.
- * Allows instant detailed preview of dental supplies, quantity selection, specifications, and fast add-to-cart.
+ * Allows instant detailed preview of marketplace products, quantity selection, specifications, and fast add-to-cart.
  */
 
 import React, { useState, useEffect } from 'react';

@@ -57,7 +57,7 @@ PRODUCTS = [
 
     # Home & Kitchen (5)
     ("home-kitchen", 1, "Stainless Steel Electric Kettle 1.5L", "Auto shut-off rapid boil kettle with concealed heating element.", "1199.00", 42, "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=600&auto=format&fit=crop&q=80"),
-    ("home-kitchen", 1, "Non-Stick Ceramic Frying Pan 28cm", "Induction-compatible forged aluminum skillet with glass lid.", "1399.00", 30, "https://images.unsplash.com/photo-1584990347449-a2d4c2c044c9?w=600&auto=format&fit=crop&q=80"),
+    ("home-kitchen", 1, "Non-Stick Ceramic Frying Pan 28cm", "Induction-compatible forged aluminum skillet with glass lid.", "1399.00", 30, "https://images.unsplash.com/photo-1585515320310-259814833e62?w=600&auto=format&fit=crop&q=80"),
     ("home-kitchen", 1, "Digital Air Fryer 4.5L", "Adjustable temperature control and dishwasher-safe basket.", "4499.00", 15, "https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=600&auto=format&fit=crop&q=80"),
     ("home-kitchen", 0, "LED Dimmer Desk Lamp with USB Port", "Three color temperature modes and flexible gooseneck.", "999.00", 55, "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=600&auto=format&fit=crop&q=80"),
     ("home-kitchen", 1, "Airtight Glass Food Storage Set (6 Pcs)", "Borosilicate containers with snap-lock silicone lids.", "1249.00", 38, "https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=600&auto=format&fit=crop&q=80"),
@@ -65,7 +65,7 @@ PRODUCTS = [
     # Beauty & Personal Care (5)
     ("beauty", 1, "Hydrating Hyaluronic Face Serum 30ml", "Lightweight daily moisture serum for all skin types.", "549.00", 80, "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=600&auto=format&fit=crop&q=80"),
     ("beauty", 1, "Broad Spectrum Matte Sunscreen SPF 50", "Non-greasy water-resistant daily UV protection 50g.", "499.00", 90, "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600&auto=format&fit=crop&q=80"),
-    ("beauty", 0, "Cordless Beard & Hair Trimmer Kit", "Stainless steel blades with 90-minute runtime.", "1499.00", 33, "https://images.unsplash.com/photo-1559591937-e62fb3d8d5bb?w=600&auto=format&fit=crop&q=80"),
+    ("beauty", 0, "Cordless Beard & Hair Trimmer Kit", "Stainless steel blades with 90-minute runtime.", "1499.00", 33, "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&auto=format&fit=crop&q=80"),
     ("beauty", 1, "Botanical Gentle Foaming Face Wash 150ml", "Sulfate-free cleanser with green tea and chamomile.", "349.00", 65, "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=600&auto=format&fit=crop&q=80"),
     ("beauty", 2, "Ionic Compact Travel Hair Dryer 1600W", "Foldable handle with two heat settings and cool shot.", "1299.00", 24, "https://images.unsplash.com/photo-1522338242992-e1a54906a8da?w=600&auto=format&fit=crop&q=80"),
 

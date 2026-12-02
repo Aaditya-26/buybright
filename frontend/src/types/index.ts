@@ -29,6 +29,7 @@ export interface Product {
   size?: string;
   volume_ml?: string;
   in_stock?: boolean;
+  stock_count?: number;
   expiry_date?: string;
 }
 

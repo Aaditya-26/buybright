@@ -1,8 +1,8 @@
 /**
- * BuyBright New Arrivals & Latest Dental Products Page.
+ * BuyBright New Arrivals & Latest Marketplace Products Page.
  * Responsive, modern catalog matching the master Shop Page design.
  * Features:
- * - Dynamic Shop Header Banner with 2026 dental release metrics
+ * - Dynamic Shop Header Banner with 2026 marketplace release metrics
  * - Top 3 Podium Spotlight Showcase for Hot New Launches
  * - Sticky Desktop Filter Sidebar & Mobile Filter Drawer
  * - Active filter badges strip & live search toolbar

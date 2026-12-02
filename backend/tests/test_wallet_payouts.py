@@ -64,6 +64,12 @@ def test_wallet_points_earn_and_redeem_cap_at_checkout(client, db):
         headers={**_auth(buyer), "Idempotency-Key": f"w1-{uuid.uuid4().hex}"},
     )
     assert r1.status_code == 201
+    att1 = r1.json()["latest_payment_attempt"]
+    assert client.post(
+        f"/payments/{att1['id']}/verify",
+        json={"verification_token": att1["verification_token"]},
+        headers=_auth(buyer),
+    ).status_code == 200
     assert r1.json()["points_earned"] == 100
 
     w1 = client.get("/wallet", headers=_auth(buyer)).json()
@@ -89,6 +95,12 @@ def test_wallet_points_earn_and_redeem_cap_at_checkout(client, db):
     )
     assert r2.status_code == 201
     o2 = r2.json()
+    att2 = o2["latest_payment_attempt"]
+    assert client.post(
+        f"/payments/{att2['id']}/verify",
+        json={"verification_token": att2["verification_token"]},
+        headers=_auth(buyer),
+    ).status_code == 200
     assert o2["points_redeemed"] == 100
     assert Decimal(o2["points_discount"]) == Decimal("100.00")
     assert Decimal(o2["total_amount"]) == Decimal("940.00")
@@ -127,6 +139,12 @@ def test_seller_payout_request_approve_and_reject_refund(client, db):
         headers={**_auth(buyer), "Idempotency-Key": f"pay-{uuid.uuid4().hex}"},
     )
     assert chk.status_code == 201
+    att_chk = chk.json()["latest_payment_attempt"]
+    assert client.post(
+        f"/payments/{att_chk['id']}/verify",
+        json={"verification_token": att_chk["verification_token"]},
+        headers=_auth(buyer),
+    ).status_code == 200
 
     s_pay = client.get("/seller/payouts", headers=_auth(seller_user)).json()
     assert Decimal(s_pay["available_balance"]) == Decimal("900.00")

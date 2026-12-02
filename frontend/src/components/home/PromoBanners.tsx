@@ -24,24 +24,24 @@ interface PromoBannersProps {
 export const PromoBanners: React.FC<PromoBannersProps> = ({ id = 'promo-banners', banners }) => {
   const defaultBanners: PromoBannerItem[] = [
     {
-      image: '/images/show.webp',
-      alt: 'BuyBright Dental Equipment Showcase',
-      title: 'Shop Dental Equipment & Diagnostic Tools',
-      link: '/shop?category=equipment',
+      image: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop&q=80',
+      alt: 'BuyBright Consumer Electronics & Smart Devices',
+      title: 'Shop Consumer Electronics & Smart Tech',
+      link: '/shop?category=electronics',
       order: 1,
     },
     {
-      image: 'https://r2dkmedia.dentalkart.com/backend-media-uploads/HomepageImages/crown%20dt%20(1).jpg',
-      alt: 'Crown & Bridge Restorative Materials',
-      title: 'Shop Restorative & Crown Preparations',
-      link: '/shop?category=materials',
+      image: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop&q=80',
+      alt: 'Modern Home & Kitchen Essentials',
+      title: 'Upgrade Home Appliances & Kitchenware',
+      link: '/shop?category=home-kitchen',
       order: 2,
     },
     {
-      image: '/images/banner1.webp',
-      alt: 'Endodontic Rotary NiTi Files Assortment',
-      title: 'Shop Endodontic Supplies & Gold Files',
-      link: '/shop?category=endodontics',
+      image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=900&auto=format&fit=crop&q=80',
+      alt: 'Sports, Fitness & Active Gear',
+      title: 'Explore Sports Gear & Fitness Essentials',
+      link: '/shop?category=sports',
       order: 3,
     },
   ];
@@ -51,8 +51,7 @@ export const PromoBanners: React.FC<PromoBannersProps> = ({ id = 'promo-banners'
   return (
     <section className="section dual-promo-banner-section" id={id}>
       <div
-        className="dual-promo-container"
-        style={activeBanners.length === 3 ? { gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' } : undefined}
+        className={`dual-promo-container ${activeBanners.length === 3 ? 'promo-cols-3' : ''}`}
       >
         {activeBanners.map((b, idx) => (
           <Link

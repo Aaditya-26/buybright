@@ -1,3 +1,4 @@
+import uuid
 from collections import defaultdict
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -5,10 +6,12 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import (CartItem, Category, Order, OrderItem, OrderStatus,
-                        Product, SellerOrder, SellerProfile, SellerStatus,
-                        WalletTransaction)
+                        PaymentAttempt, PaymentStatus, Product, SellerOrder,
+                        SellerProfile, SellerStatus, WalletTransaction)
 from app.schemas.order import (CheckoutRequest, OrderItemOut, OrderOut,
                                SellerOrderOut)
+from app.services.engagement_service import record_stock_movement
+from app.services.payment_service import serialize_payment_attempt
 from app.services.settings_helper import get_decimal_setting, get_int_setting
 from app.services.wallet_service import get_or_create_wallet
 
@@ -33,10 +36,17 @@ def _serialize_order(order: Order) -> OrderOut:
         delivery_fee_total=order.delivery_fee_total,
         points_redeemed=order.points_redeemed,
         points_discount=order.points_discount,
+        coupon_code=order.coupon_code,
+        coupon_discount=order.coupon_discount,
         total_amount=order.total_amount,
         points_rate_snapshot=order.points_rate_snapshot,
         points_earned=order.points_earned,
         created_at=order.created_at,
+        latest_payment_attempt=(
+            serialize_payment_attempt(order.payment_attempts[0], include_token=True)
+            if order.payment_attempts
+            else None
+        ),
         seller_orders=[
             SellerOrderOut(
                 id=so.id,
@@ -71,6 +81,7 @@ def _load_order(db: Session, order_id: int) -> Order | None:
         .options(
             joinedload(Order.seller_orders).joinedload(SellerOrder.seller),
             joinedload(Order.seller_orders).joinedload(SellerOrder.items),
+            joinedload(Order.payment_attempts),
         )
         .filter(Order.id == order_id)
         .first()
@@ -86,6 +97,7 @@ def checkout(
         .options(
             joinedload(Order.seller_orders).joinedload(SellerOrder.seller),
             joinedload(Order.seller_orders).joinedload(SellerOrder.items),
+            joinedload(Order.payment_attempts),
         )
         .filter(Order.idempotency_key == idempotency_key)
         .first()
@@ -145,18 +157,26 @@ def checkout(
             )
         grouped_items[product.seller_id].append((row, product))
 
-    # 4. Read business parameters from database settings
-    delivery_fee_rate = _q(get_decimal_setting(db, "delivery_fee", "40.00"))
-    commission_percent = _q(get_decimal_setting(db, "commission_percent", "5.00"))
-    points_per_100 = get_int_setting(db, "points_per_100", 1)
+    # 4. Read business parameters from database settings + active Prime & Seller plans
+    from app.services.subscription_service import (
+        calculate_coupon_discount,
+        get_active_prime_subscription,
+        get_active_seller_subscription,
+    )
 
-    # 5. Simulated server-side payment status
-    if data.payment_method == "cod":
-        order_status = OrderStatus.PENDING_PAYMENT
-        payment_status = "pending"
-    else:
-        order_status = OrderStatus.PAID
-        payment_status = "paid"
+    prime_sub = get_active_prime_subscription(db, user_id)
+    base_delivery_fee = _q(get_decimal_setting(db, "delivery_fee", "40.00"))
+    delivery_fee_rate = (
+        Decimal("0.00") if (prime_sub and prime_sub.plan.free_delivery) else base_delivery_fee
+    )
+    default_commission_percent = _q(get_decimal_setting(db, "commission_percent", "5.00"))
+    points_per_100 = get_int_setting(db, "points_per_100", 1)
+    if prime_sub and prime_sub.plan.bonus_points_multiplier > 1:
+        points_per_100 = points_per_100 * prime_sub.plan.bonus_points_multiplier
+
+    # 5. Create order in pending_payment state; verified PaymentAttempt completes payment
+    order_status = OrderStatus.PENDING_PAYMENT
+    payment_status = "pending"
 
     order = Order(
         user_id=user_id,
@@ -176,7 +196,6 @@ def checkout(
 
     order_subtotal = Decimal("0.00")
     order_delivery_total = Decimal("0.00")
-    seller_earnings_by_user: dict[int, tuple[Decimal, str]] = {}
 
     for seller_id, pairs in grouped_items.items():
         seller_subtotal = Decimal("0.00")
@@ -184,6 +203,17 @@ def checkout(
 
         for cart_row, product in pairs:
             product.stock -= cart_row.quantity
+            record_stock_movement(
+                db,
+                product_id=product.id,
+                delta=-cart_row.quantity,
+                stock_after=product.stock,
+                movement_type="order_reserved",
+                actor_user_id=user_id,
+                reference_type="order",
+                reference_id=order.id,
+                note=f"Reserved for Order #{order.id}",
+            )
             unit_price = _q(product.price)
             line_total = _q(unit_price * cart_row.quantity)
             seller_subtotal += line_total
@@ -198,7 +228,13 @@ def checkout(
             )
 
         seller_subtotal = _q(seller_subtotal)
-        commission_amount = _q(seller_subtotal * commission_percent / HUNDRED)
+        seller_sub = get_active_seller_subscription(db, seller_id)
+        seller_commission_pct = (
+            _q(seller_sub.plan.commission_percent)
+            if seller_sub
+            else default_commission_percent
+        )
+        commission_amount = _q(seller_subtotal * seller_commission_pct / HUNDRED)
         seller_earnings = _q(seller_subtotal - commission_amount)
 
         seller_order = SellerOrder(
@@ -207,19 +243,12 @@ def checkout(
             status="placed",
             subtotal=seller_subtotal,
             delivery_fee=delivery_fee_rate,
-            commission_percent=commission_percent,
+            commission_percent=seller_commission_pct,
             commission_amount=commission_amount,
             seller_earnings=seller_earnings,
             items=order_items,
         )
         db.add(seller_order)
-
-        seller_profile = db.get(SellerProfile, seller_id)
-        assert seller_profile is not None
-        seller_earnings_by_user[seller_profile.user_id] = (
-            seller_earnings,
-            seller_profile.business_name,
-        )
 
         order_subtotal += seller_subtotal
         order_delivery_total += delivery_fee_rate
@@ -227,10 +256,10 @@ def checkout(
     order.subtotal = _q(order_subtotal)
     order.delivery_fee_total = _q(order_delivery_total)
 
-    # 6. Lock customer wallet & handle loyalty points redemption / earning
-    customer_wallet = get_or_create_wallet(db, user_id, lock=True)
+    # 6. Lock customer wallet & reserve redeemed loyalty points (earned points & seller payouts wait for payment verification)
     points_discount = Decimal("0.00")
     if data.redeem_points > 0:
+        customer_wallet = get_or_create_wallet(db, user_id, lock=True)
         if customer_wallet.points_balance < data.redeem_points:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -261,39 +290,35 @@ def checkout(
             )
         )
 
-    order.total_amount = _q(order.subtotal + order.delivery_fee_total - points_discount)
-    net_subtotal = max(Decimal("0.00"), order.subtotal - points_discount)
-    order.points_earned = int(net_subtotal // HUNDRED) * points_per_100
-    if order.points_earned > 0:
-        customer_wallet.points_balance += order.points_earned
-        db.add(
-            WalletTransaction(
-                wallet_id=customer_wallet.id,
-                tx_type="points_earned",
-                points_delta=order.points_earned,
-                cash_delta=Decimal("0.00"),
-                reference_type="order",
-                reference_id=order.id,
-                description=f"Earned {order.points_earned} points on Order #{order.id}",
-            )
+    coupon_discount = Decimal("0.00")
+    if data.coupon_code and data.coupon_code.strip():
+        coupon_obj, coupon_discount = calculate_coupon_discount(
+            db, data.coupon_code.strip(), order.subtotal
         )
+        order.coupon_code = coupon_obj.code
+        order.coupon_discount = coupon_discount
 
-    # 7. Credit each seller's wallet in deterministic user_id order
-    for seller_user_id in sorted(seller_earnings_by_user.keys()):
-        earned_amt, _ = seller_earnings_by_user[seller_user_id]
-        seller_wallet = get_or_create_wallet(db, seller_user_id, lock=True)
-        seller_wallet.cash_balance = _q(seller_wallet.cash_balance + earned_amt)
-        db.add(
-            WalletTransaction(
-                wallet_id=seller_wallet.id,
-                tx_type="seller_earning",
-                points_delta=0,
-                cash_delta=earned_amt,
-                reference_type="order",
-                reference_id=order.id,
-                description=f"Earnings from Order #{order.id}",
-            )
+    order.total_amount = _q(
+        max(
+            Decimal("0.00"),
+            order.subtotal + order.delivery_fee_total - points_discount - coupon_discount,
         )
+    )
+    net_subtotal = max(Decimal("0.00"), order.subtotal - points_discount - coupon_discount)
+    order.points_earned = int(net_subtotal // HUNDRED) * points_per_100
+
+    # 7. Create a PaymentAttempt tied to this order
+    db.add(
+        PaymentAttempt(
+            order_id=order.id,
+            user_id=user_id,
+            method=data.payment_method,
+            provider="cod" if data.payment_method == "cod" else "buybright_gateway",
+            amount=order.total_amount,
+            status=PaymentStatus.INITIATED,
+            gateway_ref=f"PAY-{uuid.uuid4().hex[:16].upper()}",
+        )
+    )
 
     # Clear customer cart in the same atomic transaction
     db.query(CartItem).filter(CartItem.user_id == user_id).delete()
@@ -310,6 +335,7 @@ def list_orders(db: Session, user_id: int) -> list[OrderOut]:
         .options(
             joinedload(Order.seller_orders).joinedload(SellerOrder.seller),
             joinedload(Order.seller_orders).joinedload(SellerOrder.items),
+            joinedload(Order.payment_attempts),
         )
         .filter(Order.user_id == user_id)
         .order_by(Order.created_at.desc(), Order.id.desc())

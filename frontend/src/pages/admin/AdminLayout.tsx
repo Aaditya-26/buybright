@@ -39,6 +39,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ title, children }) => 
     { to: '/admin/dashboard', label: 'Dashboard' },
     { to: '/admin/sellers', label: 'Sellers' },
     { to: '/admin/payouts', label: 'Payouts' },
+    { to: '/admin/tickets', label: 'Tickets' },
     { to: '/admin/settings', label: 'Settings' },
   ];
 

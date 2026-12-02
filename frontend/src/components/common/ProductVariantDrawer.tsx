@@ -23,8 +23,8 @@ interface VariantItem {
   id: string;
   name: string;
   price: number;
-  oldPrice: number;
-  discount: string;
+  oldPrice?: number;
+  discount?: string;
   stock: number;
   image: string;
 }
@@ -53,67 +53,52 @@ export const ProductVariantDrawer: React.FC<ProductVariantDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  // Generate variants matching the requested product model
-  const baseName = product.name.includes('Dam')
-    ? 'Waldent FlexiShield Rubber Dam Sheets'
-    : product.name;
-  const basePrice = product.price || 830;
-  const baseOldPrice = product.old_price || Math.round(basePrice * 2.15);
-  const discountPercent = '53.89% Off';
-  const isProductOutOfStock = product.in_stock === false;
+  const baseName = product.name;
+  const basePrice = product.price || 0;
+  const realStock = typeof product.stock_count === 'number' ? product.stock_count : product.in_stock === false ? 0 : 10;
 
-  const VARIANTS: VariantItem[] = [
+  const VARIANTS: (VariantItem & { unitQty: number })[] = [
     {
-      id: `${product.id}-var-1`,
-      name: `${baseName} Blue (Sanctuary) - Medium (5" x 5")`,
+      id: `${product.id}-pack-1`,
+      unitQty: 1,
+      name: `${baseName} (1 Unit)`,
       price: basePrice,
-      oldPrice: baseOldPrice,
-      discount: discountPercent,
-      stock: isProductOutOfStock ? 0 : 4,
-      image: product.image || '/images/cat_materials_1787401998270.jpg',
+      stock: realStock,
+      image: product.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80',
     },
-    {
-      id: `${product.id}-var-2`,
-      name: `${baseName} Black (Sanctuary) - Medium (6" x 6")`,
-      price: basePrice,
-      oldPrice: baseOldPrice,
-      discount: discountPercent,
-      stock: 0, // Unavailable in stock -> Shows "Request This Product"
-      image: product.image || '/images/cat_materials_1787401998270.jpg',
-    },
-    {
-      id: `${product.id}-var-3`,
-      name: `${baseName} Blue (Sanctuary) - Medium (6" x 6")`,
-      price: basePrice,
-      oldPrice: baseOldPrice,
-      discount: discountPercent,
-      stock: isProductOutOfStock ? 0 : 8,
-      image: product.image || '/images/cat_materials_1787401998270.jpg',
-    },
-    {
-      id: `${product.id}-var-4`,
-      name: `${baseName} Green (Sanctuary) - Heavy (6" x 6")`,
-      price: basePrice,
-      oldPrice: baseOldPrice,
-      discount: discountPercent,
-      stock: 0, // Unavailable in stock -> Shows "Request This Product"
-      image: product.image || '/images/cat_materials_1787401998270.jpg',
-    },
+    ...(realStock >= 2
+      ? [
+          {
+            id: `${product.id}-pack-2`,
+            unitQty: 2,
+            name: `${baseName} (2 Units)`,
+            price: basePrice * 2,
+            stock: Math.floor(realStock / 2),
+            image: product.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80',
+          },
+        ]
+      : []),
+    ...(realStock >= 5
+      ? [
+          {
+            id: `${product.id}-pack-5`,
+            unitQty: 5,
+            name: `${baseName} (5 Units)`,
+            price: basePrice * 5,
+            stock: Math.floor(realStock / 5),
+            image: product.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80',
+          },
+        ]
+      : []),
   ];
 
-  const handleAddVariant = (variant: VariantItem) => {
-    const qty = quantities[variant.id] || 1;
-    const variantProduct: Product = {
-      ...product,
-      id: variant.id,
-      name: variant.name,
-      price: variant.price,
-      old_price: variant.oldPrice,
-      image: variant.image,
-    };
+  const handleAddVariant = (variant: VariantItem & { unitQty: number }) => {
+    const qtyMultiplier = quantities[variant.id] || 1;
+    const totalUnits = Math.min(realStock, qtyMultiplier * variant.unitQty);
+    if (totalUnits <= 0) return;
 
-    addToCart(variantProduct, qty);
-    showToast(`✓ Added ${qty}x "${variant.name.slice(0, 30)}..." to Cart!`, 'success');
+    addToCart(product, totalUnits);
+    showToast(`✓ Added ${totalUnits}x "${product.name.slice(0, 30)}..." to Cart!`, 'success');
   };
 
   const updateQuantity = (variantId: string, delta: number) => {
@@ -149,7 +134,7 @@ export const ProductVariantDrawer: React.FC<ProductVariantDrawerProps> = ({
         {/* Drawer Header */}
         <div className="variant-drawer-header">
           <div className="drawer-title-col">
-            <span className="drawer-brand-tag">{product.brand || 'Waldent'}</span>
+            <span className="drawer-brand-tag">{product.brand || 'Verified Seller'}</span>
             <h2 className="drawer-product-title">{product.name}</h2>
             <div className="drawer-price-head">
               <span className="current-price">₹{basePrice.toLocaleString('en-IN')}</span>
@@ -182,22 +167,19 @@ export const ProductVariantDrawer: React.FC<ProductVariantDrawerProps> = ({
             <div className="bulk-box-header">
               <i className="fa-solid fa-tags" />
               <span>Institutional Bulk Savings Matrix</span>
+              <span>Unit Price: INR {basePrice.toLocaleString('en-IN')}</span>
             </div>
             <div className="bulk-tiers-grid">
               <div className="tier-row">
-                <span className="tier-condition">Buy 2 or above for ₹820 each</span>
-                <span className="tier-save-badge">Save 1.20%</span>
-              </div>
-              <div className="tier-row">
-                <span className="tier-condition">Buy 5 or above for ₹800 each</span>
-                <span className="tier-save-badge highlight">Save 3.61%</span>
+                <span className="tier-condition">Available inventory: {realStock} units ready to ship</span>
+                <span className="tier-save-badge">{realStock > 0 ? 'In Stock' : 'Out of Stock'}</span>
               </div>
             </div>
           </div>
 
-          {/* Variants List Section */}
+          {/* Quantity Packs Section */}
           <div className="drawer-variants-list">
-            <h3 className="variants-section-heading">Available Sizes &amp; Specifications:</h3>
+            <h3 className="variants-section-heading">Select Quantity Pack:</h3>
 
             {VARIANTS.map((v) => {
             const qty = quantities[v.id] || 1;
@@ -228,9 +210,11 @@ export const ProductVariantDrawer: React.FC<ProductVariantDrawerProps> = ({
                   </div>
 
                   <div className="variant-pricing-row">
-                    <span className="v-price">₹{v.price.toLocaleString('en-IN')}</span>
-                    <span className="v-old-price">₹{v.oldPrice.toLocaleString('en-IN')}</span>
-                    <span className="v-discount-badge">{v.discount}</span>
+                    <span className="v-price">INR {v.price.toLocaleString('en-IN')}</span>
+                    {v.oldPrice && v.oldPrice > v.price && (
+                      <span className="v-old-price">INR {v.oldPrice.toLocaleString('en-IN')}</span>
+                    )}
+                    {v.discount && <span className="v-discount-badge">{v.discount}</span>}
                   </div>
 
                   {/* Quantity & Actions Row */}

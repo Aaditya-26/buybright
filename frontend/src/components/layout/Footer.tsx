@@ -406,11 +406,7 @@ export const Footer: React.FC = () => {
         <div className="pd-footer-container bottom-bar-inner">
           {/* Left: Copyright */}
           <div className="bottom-copyright">
-            &copy; 2025 BuyBright. Designed &amp; Developed by{' '}
-            <a href="https://microlan.in" target="_blank" rel="noopener noreferrer" className="copyright-dev-link">
-              Microlan.in
-            </a>
-            . All Rights Reserved.
+            &copy; 2025 BuyBright Marketplace. Built with FastAPI &amp; React. All Rights Reserved.
           </div>
 
           {/* Center: Indian Flag Badge */}

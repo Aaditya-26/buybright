@@ -5,8 +5,9 @@ from app.deps import get_db, require_roles
 from app.models import PayoutStatus, SellerStatus, User, UserRole
 from app.schemas.admin import (AdminDashboardOut, AdminSellerOut, SettingOut,
                                SettingUpdate)
+from app.schemas.engagement import AuditLogOut, StockMovementOut
 from app.schemas.wallet import SellerPayoutOut
-from app.services import admin_service, wallet_service
+from app.services import admin_service, engagement_service, wallet_service
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -32,10 +33,10 @@ def approve_seller(
 @router.post("/sellers/{seller_id}/suspend", response_model=AdminSellerOut)
 def suspend_seller(
     seller_id: int,
-    _admin: User = Depends(require_roles(UserRole.ADMIN)),
+    admin: User = Depends(require_roles(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
-    return admin_service.suspend_seller(db, seller_id)
+    return admin_service.suspend_seller(db, seller_id, admin.id)
 
 
 @router.get("/settings", response_model=list[SettingOut])
@@ -89,3 +90,21 @@ def reject_payout(
     db: Session = Depends(get_db),
 ):
     return wallet_service.reject_payout(db, payout_id, admin.id)
+
+
+@router.get("/audit-logs", response_model=list[AuditLogOut])
+def list_audit_logs(
+    action: str | None = Query(default=None),
+    _admin: User = Depends(require_roles(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    return engagement_service.list_audit_logs(db, action)
+
+
+@router.get("/stock-movements", response_model=list[StockMovementOut])
+def list_admin_stock_movements(
+    product_id: int | None = Query(default=None),
+    _admin: User = Depends(require_roles(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    return engagement_service.list_admin_stock_movements(db, product_id)

@@ -4,12 +4,13 @@ import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { cartOrderService } from '../../services/cartOrderService';
+import { communityService, type PrimeSubscriptionItem } from '../../services/communityService';
 import { sellerAdminService, type WalletSummary } from '../../services/sellerAdminService';
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
-  const { cart, subtotal, deliveryFeeTotal, cartTotal, sellerCount, refreshCart } = useCart();
+  const { cart, subtotal, deliveryFeeTotal, sellerCount, refreshCart } = useCart();
   const { showToast } = useToast();
 
   const [shippingAddress, setShippingAddress] = useState('');
@@ -17,24 +18,23 @@ export const CheckoutPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Loyalty Points
+  // Loyalty Points & Prime & Promo Coupon
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
+  const [primeSub, setPrimeSub] = useState<PrimeSubscriptionItem | null>(null);
   const [usePoints, setUsePoints] = useState(false);
   const [pointsToRedeem, setPointsToRedeem] = useState<number>(0);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; message: string } | null>(null);
 
   useEffect(() => {
     if (isAuthenticated && user?.role === 'customer') {
-      sellerAdminService.getWallet()
-        .then(w => {
-          setWallet(w);
-        })
-        .catch(() => {
-          // Non-blocking if wallet fetch fails
-        });
+      sellerAdminService.getWallet().then(setWallet).catch(() => {});
+      communityService.getPrimeSubscription().then(setPrimeSub).catch(() => {});
     }
   }, [isAuthenticated, user]);
 
-  // Points redemption constraints & calculations
+  // Points & Coupon constraints
+  const effectiveDeliveryFee = primeSub?.plan?.free_delivery ? 0 : deliveryFeeTotal;
   const pointValue = Number(wallet?.point_value ?? 0.25);
   const capPercent = Number(wallet?.points_redeem_cap_percent ?? 50);
   const maxDiscountAllowed = (subtotal * capPercent) / 100;
@@ -42,10 +42,10 @@ export const CheckoutPage: React.FC = () => {
   const availablePoints = wallet?.points_balance ?? 0;
   const maxRedeemablePoints = Math.min(availablePoints, maxPointsAllowedByCap);
 
-  // Calculate actual discount
   const activePointsRedeemed = usePoints ? Math.min(pointsToRedeem, maxRedeemablePoints) : 0;
   const pointsDiscount = Number((activePointsRedeemed * pointValue).toFixed(2));
-  const finalTotal = Math.max(0, cartTotal - pointsDiscount);
+  const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
+  const finalTotal = Math.max(0, subtotal + effectiveDeliveryFee - pointsDiscount - couponDiscount);
 
   // Auto-set points when toggling
   const handleTogglePoints = (checked: boolean) => {
@@ -103,11 +103,24 @@ export const CheckoutPage: React.FC = () => {
         shippingAddress.trim(),
         paymentMethod,
         idempotencyKey,
-        activePointsRedeemed > 0 ? activePointsRedeemed : undefined
+        activePointsRedeemed > 0 ? activePointsRedeemed : undefined,
+        appliedCoupon?.code
       );
       await refreshCart();
-      showToast(`Order #${order.id} placed successfully!`, 'success', 'Order Confirmed');
-      navigate(`/order-success?orderId=${order.id}`, { state: { order } });
+      if (order.payment_method !== 'cod' && order.latest_payment_attempt) {
+        showToast(
+          `Order #${order.id} initiated. Complete payment verification to confirm.`,
+          'info',
+          'Payment Required'
+        );
+        navigate(
+          `/payment?orderId=${order.id}&attemptId=${order.latest_payment_attempt.id}`,
+          { state: { order, attempt: order.latest_payment_attempt } }
+        );
+      } else {
+        showToast(`Order #${order.id} placed successfully!`, 'success', 'Order Confirmed');
+        navigate(`/order-success?orderId=${order.id}`, { state: { order } });
+      }
     } catch (err: any) {
       const detail = err?.response?.data?.detail || err?.message || 'Checkout failed. Please try again.';
       setErrorMsg(typeof detail === 'string' ? detail : 'Checkout validation error.');
@@ -147,7 +160,7 @@ export const CheckoutPage: React.FC = () => {
                   checked={paymentMethod === 'upi'}
                   onChange={() => setPaymentMethod('upi')}
                 />
-                <span><strong>UPI</strong> — Instant simulated online payment (marks order Paid)</span>
+                <span><strong>UPI</strong> — Online payment verified via BuyBright Payment Gateway</span>
               </label>
               <label className="border rounded p-3 d-flex align-items-center gap-2 cursor-pointer">
                 <input
@@ -156,7 +169,7 @@ export const CheckoutPage: React.FC = () => {
                   checked={paymentMethod === 'card'}
                   onChange={() => setPaymentMethod('card')}
                 />
-                <span><strong>Debit / Credit Card</strong> — Simulated card payment (marks order Paid)</span>
+                <span><strong>Debit / Credit Card</strong> — Card payment verified via BuyBright Payment Gateway</span>
               </label>
               <label className="border rounded p-3 d-flex align-items-center gap-2 cursor-pointer">
                 <input
@@ -167,6 +180,61 @@ export const CheckoutPage: React.FC = () => {
                 />
                 <span><strong>Cash on Delivery (COD)</strong> — Pending payment on delivery</span>
               </label>
+            </div>
+
+            {/* Promo Coupon Section */}
+            <div className="card bg-light border-0 p-3 mb-4">
+              <label htmlFor="couponCode" className="form-label fw-bold mb-2">
+                Promo Coupon Code (Optional)
+              </label>
+              <div className="input-group input-group-sm">
+                <input
+                  id="couponCode"
+                  type="text"
+                  className="form-control text-uppercase"
+                  placeholder="Try BUYBRIGHT50 or WELCOME10"
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn btn-outline-primary"
+                  onClick={async () => {
+                    if (!couponInput.trim()) return;
+                    const res = await communityService.validateCoupon(couponInput.trim(), subtotal);
+                    if (res.valid) {
+                      setAppliedCoupon({
+                        code: res.code,
+                        discount: Number(res.discount_amount),
+                        message: res.message,
+                      });
+                      showToast(res.message, 'success', 'Coupon Applied');
+                    } else {
+                      setAppliedCoupon(null);
+                      showToast(res.message, 'danger', 'Coupon Invalid');
+                    }
+                  }}
+                >
+                  Apply
+                </button>
+                {appliedCoupon && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setCouponInput('');
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              {appliedCoupon && (
+                <div className="small text-success fw-semibold mt-2">
+                  Applied {appliedCoupon.code}: -INR {appliedCoupon.discount.toLocaleString('en-IN')}
+                </div>
+              )}
             </div>
 
             {/* Loyalty Points Section */}
@@ -248,9 +316,20 @@ export const CheckoutPage: React.FC = () => {
               <span>INR {subtotal.toLocaleString('en-IN')}</span>
             </div>
             <div className="d-flex justify-content-between mb-2 text-muted">
-              <span>Delivery ({sellerCount} {sellerCount === 1 ? 'seller' : 'sellers'})</span>
-              <span>INR {deliveryFeeTotal.toLocaleString('en-IN')}</span>
+              <span>
+                Delivery ({sellerCount} {sellerCount === 1 ? 'seller' : 'sellers'})
+                {primeSub?.plan?.free_delivery && (
+                  <span className="badge bg-warning text-dark ms-1">Prime Free</span>
+                )}
+              </span>
+              <span>INR {effectiveDeliveryFee.toLocaleString('en-IN')}</span>
             </div>
+            {appliedCoupon && (
+              <div className="d-flex justify-content-between mb-2 text-success fw-semibold">
+                <span>Coupon ({appliedCoupon.code})</span>
+                <span>- INR {couponDiscount.toLocaleString('en-IN')}</span>
+              </div>
+            )}
             {activePointsRedeemed > 0 && (
               <div className="d-flex justify-content-between mb-2 text-success fw-semibold">
                 <span>Loyalty Points Discount ({activePointsRedeemed} pts)</span>

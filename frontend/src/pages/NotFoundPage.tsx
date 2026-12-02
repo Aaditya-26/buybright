@@ -11,7 +11,7 @@ export const NotFoundPage: React.FC = () => {
     <section className="section text-center" style={{ padding: '100px 20px', minHeight: '60vh' }}>
       <SEO
         title="404 — Page Not Found"
-        description="The requested dental catalog page could not be found. Return to BuyBright storefront."
+        description="The requested marketplace page could not be found. Return to BuyBright storefront."
       />
       <h1 style={{ fontSize: '72px', fontWeight: '800', color: 'var(--color-coral-red)', fontFamily: "'Manrope', sans-serif" }}>
         404

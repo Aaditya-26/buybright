@@ -1,10 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Chart from 'chart.js/auto';
 import { sellerAdminService, type AdminDashboard } from '../../services/sellerAdminService';
+import {
+  engagementService,
+  type AuditLogItem,
+  type StockMovementItem,
+} from '../../services/engagementService';
 import { AdminLayout } from './AdminLayout';
 
 export const AdminDashboardPage: React.FC = () => {
   const [data, setData] = useState<AdminDashboard | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [stockMoves, setStockMoves] = useState<StockMovementItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -12,9 +19,16 @@ export const AdminDashboardPage: React.FC = () => {
   const chartInstanceRef = useRef<Chart | null>(null);
 
   useEffect(() => {
-    sellerAdminService
-      .getAdminDashboard()
-      .then(setData)
+    Promise.all([
+      sellerAdminService.getAdminDashboard(),
+      engagementService.listAdminAuditLogs().catch(() => []),
+      engagementService.listAdminStockMovements().catch(() => []),
+    ])
+      .then(([dash, logs, moves]) => {
+        setData(dash);
+        setAuditLogs(logs);
+        setStockMoves(moves);
+      })
       .catch((err: any) => {
         setError(err?.response?.data?.detail || err?.message || 'Unable to load dashboard analytics.');
       })
@@ -119,6 +133,75 @@ export const AdminDashboardPage: React.FC = () => {
                   <div><strong>Customers:</strong> {data.total_customers}</div>
                   <div><strong>Active Products:</strong> {data.total_products}</div>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="row g-4 mt-1">
+            <div className="col-lg-6">
+              <div className="card shadow-sm border-0 p-4 h-100">
+                <h2 className="h6 fw-bold mb-3">Recent Admin Audit Logs</h2>
+                {auditLogs.length === 0 ? (
+                  <p className="text-muted small mb-0">No administrative actions recorded yet.</p>
+                ) : (
+                  <div className="table-responsive" style={{ maxHeight: '260px' }}>
+                    <table className="table table-sm align-middle mb-0">
+                      <thead>
+                        <tr>
+                          <th>Action</th>
+                          <th>Entity</th>
+                          <th>Details</th>
+                          <th>Time</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {auditLogs.slice(0, 12).map((log) => (
+                          <tr key={log.id}>
+                            <td><code>{log.action}</code></td>
+                            <td className="small">{log.entity_type} #{log.entity_id}</td>
+                            <td className="small text-muted">{log.details || '-'}</td>
+                            <td className="small text-muted">
+                              {new Date(log.created_at).toLocaleDateString('en-IN')}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="col-lg-6">
+              <div className="card shadow-sm border-0 p-4 h-100">
+                <h2 className="h6 fw-bold mb-3">Recent Inventory Stock Movements</h2>
+                {stockMoves.length === 0 ? (
+                  <p className="text-muted small mb-0">No stock movements recorded yet.</p>
+                ) : (
+                  <div className="table-responsive" style={{ maxHeight: '260px' }}>
+                    <table className="table table-sm align-middle mb-0">
+                      <thead>
+                        <tr>
+                          <th>Product</th>
+                          <th>Type</th>
+                          <th>Delta</th>
+                          <th>Stock After</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {stockMoves.slice(0, 12).map((mv) => (
+                          <tr key={mv.id}>
+                            <td className="small fw-semibold">{mv.product_name}</td>
+                            <td className="small"><code>{mv.movement_type}</code></td>
+                            <td className={`small fw-bold ${mv.delta >= 0 ? 'text-success' : 'text-danger'}`}>
+                              {mv.delta >= 0 ? `+${mv.delta}` : mv.delta}
+                            </td>
+                            <td className="small">{mv.stock_after}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </div>
           </div>

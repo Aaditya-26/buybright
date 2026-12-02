@@ -139,7 +139,7 @@ const SLIDES: SlideData[] = [
       'Celebrate with up to 50% off on top electronics, fashion, home essentials, and gadgets from verified marketplace sellers across India.',
     badgeCount: 'UP TO 50% OFF',
     badgeText: 'Diwali Special',
-    bgImage: '/images/f1.png',
+    bgImage: 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1600&auto=format&fit=crop&q=80',
     offerCode: 'Use code BUYBRIGHT50 at checkout',
   },
   {
@@ -152,7 +152,7 @@ const SLIDES: SlideData[] = [
       'Discover top smartphones, wireless audio, smart wearables and tech gear with manufacturer warranty and seller authenticity checks.',
     badgeCount: '500+',
     badgeText: 'Verified Sellers',
-    bgImage: '/images/f2.png',
+    bgImage: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=1600&auto=format&fit=crop&q=80',
   },
   {
     id: 2,
@@ -164,7 +164,7 @@ const SLIDES: SlideData[] = [
       '100% genuine products with fast doorstep delivery, easy 7-day returns, and transparent multi-seller pricing.',
     badgeCount: '500+',
     badgeText: 'Cities Served',
-    bgImage: '/images/dashera.png',
+    bgImage: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&auto=format&fit=crop&q=80',
   },
 ];
 
@@ -348,7 +348,7 @@ export const HeroSlider: React.FC = () => {
               type="button"
               className="btn-hero-primary-shop"
               onClick={scrollToProducts}
-              aria-label="Shop dental products now"
+              aria-label="Shop marketplace products now"
             >
               <span>{active.isFestival ? 'Shop the Sale' : 'Shop Now'}</span>
               <div className="btn-circle-icon">

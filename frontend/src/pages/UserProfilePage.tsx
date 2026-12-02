@@ -28,6 +28,11 @@ import { useWishlist } from '../context/WishlistContext';
 import { ProductCard } from '../components/common/ProductCard';
 import { SEO } from '../components/common/SEO';
 import { cartOrderService, type ServerOrder } from '../services/cartOrderService';
+import {
+  communityService,
+  type PrimePlanItem,
+  type PrimeSubscriptionItem,
+} from '../services/communityService';
 
 export type ReturnTimelineStage =
   | 'Return Requested'
@@ -122,7 +127,7 @@ export const SAMPLE_RETURN_PHOTOS = [
 interface OrderItem {
   name: string;
   sku: string;
-  hsn: string;
+  hsn?: string;
   qty: number;
   rate: number;
   amount: number;
@@ -198,7 +203,7 @@ const INDIAN_STATES = [
 ];
 
 export const UserProfilePage: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, updateProfile } = useAuth();
   const { showToast } = useToast();
   const { addToCart } = useCart();
   const { wishlist, clearWishlist, wishlistCount } = useWishlist();
@@ -213,14 +218,19 @@ export const UserProfilePage: React.FC = () => {
   // Orders Filter State (All, Processing, Delivered, Cancelled, Reorder)
   const [orderFilter, setOrderFilter] = useState<'All' | 'Processing' | 'Delivered' | 'Cancelled' | 'Reorder'>('All');
 
-  // 1. Profile Overview State
+  // Prime Membership State
+  const [primePlans, setPrimePlans] = useState<PrimePlanItem[]>([]);
+  const [primeSub, setPrimeSub] = useState<PrimeSubscriptionItem | null>(null);
+  const [primeBusy, setPrimeBusy] = useState(false);
+
+  // 1. Profile Overview State (from /auth/me)
   const [profileOverview, setProfileOverview] = useState({
-    customerName: user?.name || 'Aaditya Sharma',
+    customerName: user?.name || '',
     customerType: user?.role === 'seller' ? 'Seller Account' : user?.role === 'admin' ? 'Administrator' : 'Verified Customer',
-    registrationNo: 'BB-USR-48291',
-    email: user?.email || 'customer@buybright.com',
-    mobile: user?.phone || '9820123456',
-    accountStatus: user?.isVerified ? 'Active & Verified' : 'Active & Verified',
+    registrationNo: user?.id ? `BB-${user.id}` : '',
+    email: user?.email || '',
+    mobile: user?.phone || '',
+    accountStatus: user?.isVerified ? 'Active & Verified' : 'Active',
   });
   const [isEditingOverview, setIsEditingOverview] = useState(false);
 
@@ -231,9 +241,9 @@ export const UserProfilePage: React.FC = () => {
         ...prev,
         customerName: user.name,
         customerType: user.role === 'seller' ? 'Seller Account' : user.role === 'admin' ? 'Administrator' : 'Verified Customer',
-        registrationNo: prev.registrationNo || 'BB-USR-48291',
+        registrationNo: `BB-${user.id}`,
         email: user.email,
-        mobile: user.phone,
+        mobile: user.phone || '',
       }));
       if (user.clinicName || (user as any).businessName) {
         setBusinessInfo((prev) => ({
@@ -241,36 +251,45 @@ export const UserProfilePage: React.FC = () => {
           businessName: user.clinicName || (user as any).businessName || prev.businessName,
         }));
       }
+      if (user.role === 'customer') {
+        Promise.all([
+          communityService.listPlans().catch(() => ({ seller_plans: [], prime_plans: [] })),
+          communityService.getPrimeSubscription().catch(() => null),
+        ]).then(([plansRes, curPrime]) => {
+          setPrimePlans(plansRes.prime_plans || []);
+          setPrimeSub(curPrime);
+        });
+      }
     }
   }, [user]);
 
   // 2. Practice & Business Credentials for Invoices & Receipts
   const [businessInfo, setBusinessInfo] = useState({
-    businessName: 'Prime Retail Hub',
-    customerType: 'Retail Business Buyer',
-    gstin: '27AAACD9910Q1ZS',
-    billingInfo: 'Flat 402, Skyline Residency, Central MIDC Road, Andheri East, Mumbai, Maharashtra - 400069',
+    businessName: user?.name || 'Personal Account',
+    customerType: 'Marketplace Customer',
+    gstin: '',
+    billingInfo: '',
   });
 
   // 3. Saved Addresses State
   const [addresses, setAddresses] = useState({
     billingAddress: {
-      fullName: 'Aaditya Sharma',
-      clinicName: 'Prime Retail Hub',
-      street: 'Flat 402, Skyline Residency, Central MIDC Road, Andheri East',
-      city: 'Mumbai',
+      fullName: user?.name || '',
+      clinicName: '',
+      street: '',
+      city: '',
       state: 'Maharashtra',
-      pincode: '400069',
-      phone: '9820123456',
+      pincode: '',
+      phone: user?.phone || '',
     },
     shippingAddress: {
-      fullName: 'Aaditya Sharma',
-      clinicName: 'Prime Retail Hub',
-      street: 'Flat 402, Skyline Residency, Central MIDC Road, Andheri East',
-      city: 'Mumbai',
+      fullName: user?.name || '',
+      clinicName: '',
+      street: '',
+      city: '',
       state: 'Maharashtra',
-      pincode: '400069',
-      phone: '9820123456',
+      pincode: '',
+      phone: user?.phone || '',
     },
   });
   const [isEditingAddresses, setIsEditingAddresses] = useState(false);
@@ -290,114 +309,8 @@ export const UserProfilePage: React.FC = () => {
   });
   const [showPassword, setShowPassword] = useState(false);
 
-  // 6. Orders Data
-  const [orders, setOrders] = useState<OrderRecord[]>([
-    {
-      id: '#ORD1001',
-      invoiceNo: 'PSD-108254',
-      date: '13 Sep 2026',
-      deliveredDate: '15 Sep 2026',
-      status: 'Delivered',
-      statusColor: '#10b981',
-      trackingNo: 'BD-EXP-9921001',
-      courier: 'BlueDart Healthcare Logistics',
-      taxableValue: 8836,
-      gstAmount: 0,
-      total: 8836,
-      isReturnEligible: true,
-      isReordered: true,
-      reorderedDate: '16 Sep 2026',
-      items: [
-        { name: 'Sure Endo Gutta Percha 6% - 20', sku: 'SE-GP-20', hsn: '30064000', qty: 2, rate: 499, amount: 998, category: 'Endodontics' },
-        { name: 'Sure Endo Gutta Percha 6% - 25', sku: 'SE-GP-25', hsn: '30064000', qty: 3, rate: 499, amount: 1497, category: 'Endodontics' },
-        { name: 'Sure Endo Gutta Percha 6% - 30', sku: 'SE-GP-30', hsn: '30064000', qty: 1, rate: 499, amount: 499, category: 'Endodontics' },
-        { name: 'Sure Endo Gutta Percha 6% - 35', sku: 'SE-GP-35', hsn: '30064000', qty: 1, rate: 499, amount: 499, category: 'Endodontics' },
-        { name: 'Tropicalgin', sku: 'ZRM-TRP-453', hsn: '30064000', qty: 2, rate: 395, amount: 790, category: 'Prosthodontics' },
-        { name: 'Wizdent Secure GIC Lute RMGI', sku: 'WZD-GIC-LUTE', hsn: '30064000', qty: 1, rate: 2659, amount: 2659, category: 'Endodontics' },
-        { name: 'Mani k files 21mm - #6', sku: 'MNI-KF-06', hsn: '90184900', qty: 2, rate: 186, amount: 372, category: 'Endodontics' },
-        { name: 'Mani k files 21mm - #8', sku: 'MNI-KF-08', hsn: '90184900', qty: 2, rate: 186, amount: 372, category: 'Endodontics' },
-        { name: 'Mani k files 21mm - #10', sku: 'MNI-KF-10', hsn: '90184900', qty: 2, rate: 186, amount: 372, category: 'Endodontics' },
-        { name: 'Mani k files 21mm - #15', sku: 'MNI-KF-15', hsn: '90184900', qty: 5, rate: 186, amount: 930, category: 'Endodontics' },
-        { name: 'Mani k files 21mm - #20', sku: 'MNI-KF-20', hsn: '90184900', qty: 1, rate: 186, amount: 186, category: 'Endodontics' },
-      ],
-    },
-    {
-      id: 'PD-ORD-894210',
-      invoiceNo: 'INV-2026-89421',
-      date: '10 Sep 2026',
-      status: 'Processing',
-      statusColor: '#0284c7',
-      trackingNo: 'BD-EXP-8890214',
-      courier: 'BlueDart Cold-Chain Express Air',
-      taxableValue: 7161,
-      gstAmount: 1289,
-      total: 8450,
-      items: [
-        { name: 'Superendo Gold Rotary Files (6 Pk - Assorted)', sku: 'SE-GLD-25', hsn: '90184900', qty: 2, rate: 2450, amount: 4900 },
-        { name: '3M Filtek Z350 XT Universal Restorative Composite (4g A2)', sku: '3M-FLT-A2', hsn: '30064000', qty: 2, rate: 1775, amount: 3550 },
-      ],
-    },
-    {
-      id: 'PD-ORD-887120',
-      invoiceNo: 'INV-2026-88712',
-      date: '02 Sep 2026',
-      deliveredDate: '04 Sep 2026',
-      status: 'Delivered',
-      statusColor: '#10b981',
-      trackingNo: 'BD-EXP-7729104',
-      courier: 'BlueDart Express Healthcare Logistics',
-      taxableValue: 4762,
-      gstAmount: 858,
-      total: 5620,
-      hasReview: true,
-      userRating: 5,
-      userReviewText: 'Exceptional adhesion and glass ionomer consistency. Arrived in perfect temperature packaging.',
-      isReturnEligible: true,
-      returnStatus: 'Return Requested',
-      returnId: 'RET1001',
-      isReordered: true,
-      reorderedDate: '08 Sep 2026',
-      items: [
-        { name: 'GC Fuji IX GP Extra Glass Ionomer Restorative (Box of 50 Capsules)', sku: 'GC-FJ9-50', hsn: '30064000', qty: 1, rate: 4120, amount: 4120, returnStatus: 'Return Requested', returnId: 'RET1001' },
-        { name: 'Mani Diamond Burs Friction Grip Round End (Pack of 10)', sku: 'MNI-BR-10', hsn: '90184900', qty: 1, rate: 1500, amount: 1500 },
-      ],
-    },
-    {
-      id: 'PD-ORD-871900',
-      invoiceNo: 'INV-2026-87190',
-      date: '18 Aug 2026',
-      deliveredDate: '20 Aug 2026',
-      status: 'Delivered',
-      statusColor: '#10b981',
-      trackingNo: 'BD-EXP-6638109',
-      courier: 'BlueDart Express Healthcare Logistics',
-      taxableValue: 8305,
-      gstAmount: 1495,
-      total: 9800,
-      hasReview: false,
-      isReturnEligible: false,
-      ineligibleReason: 'This product cannot be returned based on our return policy.',
-      items: [
-        { name: 'Ivoclar Vivadent Tetric N-Ceram Syringes Kit (A1, A2, A3)', sku: 'IVO-TNC-3', hsn: '30064000', qty: 1, rate: 6800, amount: 6800 },
-        { name: 'Microshield Medical Nitrile Examination Gloves (Box of 100)', sku: 'MS-NTRL-100', hsn: '40151900', qty: 3, rate: 1000, amount: 3000 },
-      ],
-    },
-    {
-      id: 'PD-ORD-854120',
-      invoiceNo: 'INV-2026-85412',
-      date: '05 Jul 2026',
-      status: 'Cancelled',
-      statusColor: '#cf4032',
-      trackingNo: 'N/A',
-      courier: 'N/A',
-      taxableValue: 2712,
-      gstAmount: 488,
-      total: 3200,
-      items: [
-        { name: 'Dental Air Motor Handpiece Standard External Spray (4-Hole)', sku: 'HP-AM-04', hsn: '90184900', qty: 1, rate: 3200, amount: 3200 },
-      ],
-    },
-  ]);
+  // 6. Orders Data (loaded dynamically from /orders)
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
 
   // Real-time Order Counts & Metrics
   useEffect(() => {
@@ -419,7 +332,6 @@ export const UserProfilePage: React.FC = () => {
               (sOrd.items || []).map((it) => ({
                 name: it.product_name,
                 sku: `SKU-${it.product_id}`,
-                hsn: '90184900',
                 qty: it.quantity,
                 rate: Number(it.unit_price),
                 amount: Number(it.line_total),
@@ -493,7 +405,7 @@ export const UserProfilePage: React.FC = () => {
   const [returnReason, setReturnReason] = useState<string>('Damaged Product');
   const [returnDetails, setReturnDetails] = useState<string>('');
   const [eligibilityConfirmed, setEligibilityConfirmed] = useState<boolean>(true);
-  const [submittedReturnId, setSubmittedReturnId] = useState<string>('RET1001');
+  const [submittedReturnId, setSubmittedReturnId] = useState<string>('');
 
   // Order Details Modal ([View Order])
   const [activeViewOrder, setActiveViewOrder] = useState<OrderRecord | null>(null);
@@ -508,9 +420,9 @@ export const UserProfilePage: React.FC = () => {
         id: item.sku || `pd-${item.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
         name: item.name,
         price: item.rate,
-        image: item.image || '/images/cat_instruments_1787401955005.jpg',
+        image: item.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80',
         brand: 'BuyBright',
-        category: 'Restorative & Instruments',
+        category: item.category || 'Marketplace',
         in_stock: true,
         is_bestseller: false,
         rating: 4.8,
@@ -574,39 +486,45 @@ export const UserProfilePage: React.FC = () => {
   };
 
   // Handler: Submit Return Request
-  const handleSubmitReturnRequest = (e: React.FormEvent) => {
+  const handleSubmitReturnRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeReturnOrder) return;
 
     const selectedItem =
       activeReturnOrder.items.find((i) => i.sku === selectedReturnSku) || activeReturnOrder.items[0];
+    const numericOrderId = Number(String(activeReturnOrder.id).replace(/\D/g, ''));
 
-    // Generate clean Return Request ID
-    const newReturnId = activeReturnOrder.id.includes('1001')
-      ? 'RET1001'
-      : `RET${activeReturnOrder.id.replace('#', '').replace('PD-ORD-', '')}`;
+    try {
+      const created = await communityService.requestOrderReturn(
+        numericOrderId,
+        returnReason,
+        returnDetails || undefined
+      );
+      const newReturnId = created.return_number;
 
-    // Update order status and product return status in orders state
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== activeReturnOrder.id) return o;
-        const updatedItems = o.items.map((it) =>
-          it.sku === selectedReturnSku
-            ? { ...it, returnStatus: 'Return Requested' as const, returnId: newReturnId }
-            : it
-        );
-        return {
-          ...o,
-          returnStatus: 'Return Requested' as const,
-          returnId: newReturnId,
-          items: updatedItems,
-        };
-      })
-    );
+      setOrders((prev) =>
+        prev.map((o) => {
+          if (o.id !== activeReturnOrder.id) return o;
+          const updatedItems = o.items.map((it) =>
+            it.sku === selectedReturnSku
+              ? { ...it, returnStatus: 'Return Requested' as const, returnId: newReturnId }
+              : it
+          );
+          return {
+            ...o,
+            returnStatus: 'Return Requested' as const,
+            returnId: newReturnId,
+            items: updatedItems,
+          };
+        })
+      );
 
-    setSubmittedReturnId(newReturnId);
-    setReturnStep('success');
-    showToast(`✓ Return request ${newReturnId} for "${selectedItem.name}" submitted successfully!`, 'success');
+      setSubmittedReturnId(newReturnId);
+      setReturnStep('success');
+      showToast(`✓ Return request ${newReturnId} for "${selectedItem.name}" submitted!`, 'success');
+    } catch (err: any) {
+      showToast(err?.response?.data?.detail || 'Could not submit return request.', 'danger');
+    }
   };
 
   useEffect(() => {
@@ -649,14 +567,18 @@ export const UserProfilePage: React.FC = () => {
     showToast('Your wishlist has been cleared.', 'info');
   };
 
-  const handleSaveOverview = (e: React.FormEvent) => {
+  const handleSaveOverview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profileOverview.registrationNo || !profileOverview.registrationNo.trim()) {
-      showToast('Registration Number is mandatory. Please enter your valid registration no.', 'danger');
-      return;
+    const res = await updateProfile({
+      name: profileOverview.customerName,
+      phone: profileOverview.mobile,
+    });
+    if (res.success) {
+      setIsEditingOverview(false);
+      showToast('✓ Profile Overview saved to your account!', 'success');
+    } else {
+      showToast(res.message || 'Unable to update profile.', 'danger');
     }
-    setIsEditingOverview(false);
-    showToast('✓ Profile Overview updated successfully!', 'success');
   };
 
   const handleSaveAddresses = (e: React.FormEvent) => {
@@ -885,6 +807,11 @@ export const UserProfilePage: React.FC = () => {
                   <span>Account Preferences</span>
                 </button>
 
+                <Link to="/tickets" className="sidebar-nav-btn">
+                  <i className="fa-solid fa-headset" />
+                  <span>Support Tickets</span>
+                </Link>
+
                 <button
                   type="button"
                   className={`sidebar-nav-btn ${activeSection === 'security' ? 'active' : ''}`}
@@ -1053,6 +980,48 @@ export const UserProfilePage: React.FC = () => {
                       </div>
                     </form>
                   )}
+
+                  {user?.role === 'customer' && primePlans.length > 0 && (
+                    <div className="mt-4 p-3 rounded border bg-light">
+                      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                          <span className="badge bg-warning text-dark me-2">BuyBright Prime</span>
+                          <strong>
+                            {primeSub
+                              ? `Active: ${primeSub.plan.name} (Expires ${new Date(primeSub.expires_at).toLocaleDateString('en-IN')})`
+                              : 'Free Delivery & 2x-3x Loyalty Points'}
+                          </strong>
+                        </div>
+                      </div>
+                      <div className="d-flex flex-wrap gap-2">
+                        {primePlans.map((plan) => {
+                          const isCurrent = primeSub?.plan.id === plan.id;
+                          return (
+                            <button
+                              key={plan.id}
+                              type="button"
+                              disabled={isCurrent || primeBusy}
+                              className={`btn btn-sm ${isCurrent ? 'btn-success' : 'btn-outline-dark'}`}
+                              onClick={async () => {
+                                setPrimeBusy(true);
+                                try {
+                                  const sub = await communityService.subscribePrimePlan(plan.id);
+                                  setPrimeSub(sub);
+                                  showToast(`Subscribed to ${plan.name}!`, 'success');
+                                } catch (err: any) {
+                                  showToast(err?.response?.data?.detail || 'Subscription failed.', 'danger');
+                                } finally {
+                                  setPrimeBusy(false);
+                                }
+                              }}
+                            >
+                              {plan.name} • INR {plan.price} ({plan.bonus_points_multiplier}x pts)
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1092,7 +1061,7 @@ export const UserProfilePage: React.FC = () => {
                       <div className="kpi-card-body">
                         <span className="kpi-val">{orderStats.totalOrders}</span>
                         <strong className="kpi-label">Total Orders</strong>
-                        <span className="kpi-sub">Lifetime dental orders</span>
+                        <span className="kpi-sub">Lifetime marketplace orders</span>
                       </div>
                       {orderFilter === 'All' && <div className="kpi-active-indicator" />}
                     </div>
@@ -1352,7 +1321,7 @@ export const UserProfilePage: React.FC = () => {
                                           </span>
                                         )}
                                       </div>
-                                      <span className="item-hsn-txt">HSN: {item.hsn}</span>
+                                      {item.hsn && <span className="item-hsn-txt">HSN: {item.hsn}</span>}
                                     </td>
                                     <td><span className="sku-badge">{item.sku}</span></td>
                                     <td>{item.qty}</td>
@@ -1484,8 +1453,8 @@ export const UserProfilePage: React.FC = () => {
 
                                 <div className="mob-card-details">
                                   <div className="mob-detail-col">
-                                    <span className="mob-detail-lbl">HSN Code</span>
-                                    <span className="mob-detail-val">{item.hsn || '9018'}</span>
+                                    <span className="mob-detail-lbl">SKU</span>
+                                    <span className="mob-detail-val">{item.sku}</span>
                                   </div>
                                   <div className="mob-detail-col">
                                     <span className="mob-detail-lbl">Unit Rate</span>
@@ -1734,10 +1703,10 @@ export const UserProfilePage: React.FC = () => {
                       </div>
                       <h3 className="empty-title">Your Wishlist is Empty</h3>
                       <p className="empty-desc">
-                        Save supplies you use regularly or want to purchase for your operatory later by clicking the heart icon on any product.
+                        Save items you love or want to purchase later by clicking the heart icon on any product.
                       </p>
                       <Link to="/shop" className="btn-explore-catalog">
-                        <i className="fa-solid fa-bag-shopping" /> Browse Dental Catalog
+                        <i className="fa-solid fa-bag-shopping" /> Browse Marketplace Catalog
                       </Link>
                     </div>
                   ) : (
@@ -1756,7 +1725,7 @@ export const UserProfilePage: React.FC = () => {
                   <div className="pane-header-row">
                     <div>
                       <h2 className="pane-title">Saved Addresses</h2>
-                      <p className="pane-subtitle">Manage your Billing Address and Shipping Address for dental dispatches.</p>
+                      <p className="pane-subtitle">Manage your Billing Address and Shipping Address for order deliveries.</p>
                     </div>
                     {!isEditingAddresses ? (
                       <button type="button" className="btn-pane-edit" onClick={() => setIsEditingAddresses(true)}>
@@ -1824,10 +1793,10 @@ export const UserProfilePage: React.FC = () => {
                         </div>
 
                         <div className="form-group">
-                          <label>Practice / Business Name *</label>
+                          <label>Label / Business Name *</label>
                           <input
                             type="text"
-                            placeholder="e.g. Apex Dental Care"
+                            placeholder="e.g. Home / Office"
                             value={addresses.billingAddress.clinicName}
                             onChange={(e) =>
                               setAddresses({
@@ -1946,10 +1915,10 @@ export const UserProfilePage: React.FC = () => {
                         </div>
 
                         <div className="form-group">
-                          <label>Practice / Business Name *</label>
+                          <label>Label / Business Name *</label>
                           <input
                             type="text"
-                            placeholder="e.g. Apex Dental Care (Operatory Hub)"
+                            placeholder="e.g. Home / Office (Delivery Hub)"
                             value={addresses.shippingAddress.clinicName}
                             onChange={(e) =>
                               setAddresses({
@@ -2217,7 +2186,7 @@ export const UserProfilePage: React.FC = () => {
                         </div>
                         <div className="logout-text-wrap">
                           <strong className="logout-title">Account Session &amp; Logout</strong>
-                          <p className="logout-desc">Sign out of your current doctor portal session on this device safely.</p>
+                          <p className="logout-desc">Sign out of your current BuyBright account session on this device safely.</p>
                         </div>
                       </div>
                       <button type="button" className="btn-logout-danger" onClick={handleLogout}>
@@ -2403,7 +2372,6 @@ export const UserProfilePage: React.FC = () => {
                       <div>Central MIDC Road, Andheri East, Mumbai - 400069, Maharashtra</div>
                       <div>Phone: +91 98765 43210</div>
                       <div>Email: support@buybright.com</div>
-                      <div>GST: 27AAACD9910Q1ZS</div>
                     </div>
                   </div>
                 </div>
@@ -2413,7 +2381,7 @@ export const UserProfilePage: React.FC = () => {
                   <div className="psd-inv-billing-head">Billing Details</div>
                   <div className="psd-inv-billing-body">
                     <div className="psd-inv-buyer-name">
-                      {profileOverview.customerName || ' abdul Azim'}
+                      {profileOverview.customerName || 'Customer'}
                     </div>
                     <div className="psd-inv-buyer-address">
                       {addresses.billingAddress.street}, {addresses.billingAddress.city}, {addresses.billingAddress.state} - {addresses.billingAddress.pincode}
@@ -2544,7 +2512,7 @@ export const UserProfilePage: React.FC = () => {
 
             <div className="modal-body">
               <p className="modal-sub-text">
-                All invoices include full GST breakdown (HSN, CGST, SGST, IGST) formatted for your clinic's monthly GST-2B input tax claims.
+                Summary invoices for your marketplace orders stored in BuyBright.
               </p>
 
               <div className="invoices-hub-list">
@@ -2586,9 +2554,9 @@ export const UserProfilePage: React.FC = () => {
               <button
                 type="button"
                 className="btn-modal-secondary"
-                onClick={() => showToast('✓ Generating Consolidated FY 2026-27 GST Statement ZIP...', 'info')}
+                onClick={() => window.print()}
               >
-                <i className="fa-solid fa-file-zipper" /> Download All (ZIP)
+                <i className="fa-solid fa-print" /> Print Statement
               </button>
               <button type="button" className="btn-modal-primary" onClick={() => setShowInvoicesHubModal(false)}>
                 Done
@@ -2618,11 +2586,11 @@ export const UserProfilePage: React.FC = () => {
               <div className="modal-body" ref={reviewModalBodyRef}>
                 {/* Delivered Products Summary */}
                 <div className="review-order-summary">
-                  <span className="lbl">Items Delivered to Clinic:</span>
+                  <span className="lbl">Delivered Items:</span>
                   <div className="review-items-chips">
                     {activeReviewOrder.items.map((it, idx) => (
                       <span key={idx} className="review-item-chip">
-                        <i className="fa-solid fa-tooth text-teal" /> {it.name} ({it.qty}x)
+                        <i className="fa-solid fa-box text-teal" /> {it.name} ({it.qty}x)
                       </span>
                     ))}
                   </div>
@@ -2646,8 +2614,8 @@ export const UserProfilePage: React.FC = () => {
                       </button>
                     ))}
                     <span className="rating-verdict-txt">
-                      {reviewRating === 5 && '★★★★★ Excellent (Highly Recommended for Practice)'}
-                      {reviewRating === 4 && '★★★★☆ Very Good (Satisfactory Dental Outcome)'}
+                      {reviewRating === 5 && '★★★★★ Excellent (Highly Recommended)'}
+                      {reviewRating === 4 && '★★★★☆ Very Good (Great Product Quality)'}
                       {reviewRating === 3 && '★★★☆☆ Average (Standard Quality)'}
                       {reviewRating === 2 && '★★☆☆☆ Below Average'}
                       {reviewRating === 1 && '★☆☆☆☆ Poor Experience'}
@@ -2661,18 +2629,18 @@ export const UserProfilePage: React.FC = () => {
                   <input
                     type="text"
                     id="reviewTitle"
-                    placeholder="e.g. Excellent bonding strength, easy to finish & polish"
+                    placeholder="e.g. Great build quality, fast delivery"
                     value={reviewTitle}
                     onChange={(e) => setReviewTitle(e.target.value)}
                   />
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="reviewComment">Feedback &amp; Restorative Experience *</label>
+                  <label htmlFor="reviewComment">Feedback &amp; Experience *</label>
                   <textarea
                     id="reviewComment"
                     rows={3}
-                    placeholder="e.g. We have been using this material across 20+ composite restorations. Arrived in pristine cold packaging with valid batch test certificates."
+                    placeholder="Share your experience with product quality, packaging, and delivery..."
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     required
@@ -2681,7 +2649,7 @@ export const UserProfilePage: React.FC = () => {
 
                 {/* Recommendation Radio */}
                 <div className="recommendation-toggle-row">
-                  <span className="rec-txt">Would you recommend these supplies to peer dental surgeons?</span>
+                  <span className="rec-txt">Would you recommend these products to other shoppers?</span>
                   <div className="rec-btn-group">
                     <button
                       type="button"
@@ -2777,7 +2745,7 @@ export const UserProfilePage: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <span>SKU: {it.sku} • HSN: {it.hsn} • Qty: {it.qty}</span>
+                      <span>SKU: {it.sku} • Qty: {it.qty}</span>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -3313,7 +3281,7 @@ export const UserProfilePage: React.FC = () => {
 
             <div className="modal-body policy-modal-body">
               <p className="policy-intro">
-                BuyBright ensures all dental supplies, rotary burs, and impression materials comply with rigorous healthcare and safety standards. Please review the return conditions below:
+                BuyBright ensures all marketplace products meet verified seller quality and packaging standards. Please review the return conditions below:
               </p>
 
               <div className="policy-rule-card">

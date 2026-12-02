@@ -129,6 +129,22 @@ def test_checkout_multi_seller_snapshots_atomic_stock_and_idempotency(client, db
     )
     assert res.status_code == 201
     order = res.json()
+    assert order["status"] == "pending_payment"
+    assert order["payment_status"] == "pending"
+    attempt = order["latest_payment_attempt"]
+    assert attempt is not None
+    assert attempt["status"] == "initiated"
+
+    # Verify payment via server verification endpoint
+    v_res = client.post(
+        f"/payments/{attempt['id']}/verify",
+        json={"verification_token": attempt["verification_token"], "payment_reference": "UPI-TXN-12345"},
+        headers=headers,
+    )
+    assert v_res.status_code == 200
+    assert v_res.json()["status"] == "succeeded"
+
+    order = client.get(f"/orders/{order['id']}", headers=headers).json()
     assert order["status"] == "paid"
     assert order["payment_status"] == "paid"
     assert order["subtotal"] == "2600.00"

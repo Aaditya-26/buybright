@@ -162,6 +162,15 @@ def approve_payout(db: Session, payout_id: int, admin_id: int) -> SellerPayoutOu
     payout.status = PayoutStatus.APPROVED
     payout.reviewed_by_id = admin_id
     payout.reviewed_at = datetime.now(timezone.utc)
+    from app.services.engagement_service import record_audit_log
+    record_audit_log(
+        db,
+        actor_user_id=admin_id,
+        action="payout_approved",
+        entity_type="seller_payout",
+        entity_id=payout.id,
+        details=f"Approved payout #{payout.id} for INR {payout.amount}",
+    )
     db.commit()
     loaded = (
         db.query(SellerPayout)
@@ -207,6 +216,15 @@ def reject_payout(
             reference_id=payout.id,
             description=f"Payout request #{payout.id} rejected; funds returned",
         )
+    )
+    from app.services.engagement_service import record_audit_log
+    record_audit_log(
+        db,
+        actor_user_id=admin_id,
+        action="payout_rejected",
+        entity_type="seller_payout",
+        entity_id=payout.id,
+        details=f"Rejected payout #{payout.id} for INR {payout.amount}; refunded to seller wallet",
     )
     db.commit()
     loaded = (

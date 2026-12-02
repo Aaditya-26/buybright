@@ -42,7 +42,7 @@ export const ShopProductGrid: React.FC<ShopProductGridProps> = ({
         <div className="empty-icon-wrap">
           <i className="fa-solid fa-box-open" />
         </div>
-        <h3 className="empty-title">No Matching Dental Supplies Found</h3>
+        <h3 className="empty-title">No Matching Products Found</h3>
         <p className="empty-desc">
           We couldn't find any products matching your current combination of category, brand, price, or search criteria.
         </p>

@@ -97,7 +97,7 @@ export const RegisterPage: React.FC = () => {
         email: email.trim(),
         phone: phone.trim(),
         password,
-        role: 'dentist',
+        role: 'customer',
         agreeToTerms,
         whatsappUpdates,
       });
@@ -116,8 +116,8 @@ export const RegisterPage: React.FC = () => {
   return (
     <AuthLayout activeTab="register">
       <SEO
-        title="Create Doctor Account"
-        description="Register your dental practice on BuyBright to unlock wholesale prices, GST input tax credits, and express dental logistics."
+        title="Create Account"
+        description="Create your BuyBright marketplace account to shop electronics, fashion, home essentials, earn Bright Points, and track orders."
         canonicalUrl="https://buybright.com/register"
       />
       {/* Top Tabs */}

@@ -132,6 +132,12 @@ def test_seller_orders_earnings_and_admin_dashboard_settings(client, db):
         headers={**_auth(buyer), "Idempotency-Key": f"sa-{uuid.uuid4().hex}"},
     )
     assert chk.status_code == 201
+    att = chk.json()["latest_payment_attempt"]
+    assert client.post(
+        f"/payments/{att['id']}/verify",
+        json={"verification_token": att["verification_token"]},
+        headers=_auth(buyer),
+    ).status_code == 200
 
     # Seller views order & updates status
     s_orders = client.get("/seller/orders", headers=_auth(seller_user)).json()

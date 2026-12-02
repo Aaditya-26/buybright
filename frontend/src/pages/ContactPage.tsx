@@ -13,6 +13,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
+import { communityService } from '../services/communityService';
 import { SEO } from '../components/common/SEO';
 import { MathCaptcha } from '../components/common/MathCaptcha';
 
@@ -163,6 +164,7 @@ export const ContactPage: React.FC = () => {
   const [captchaError, setCaptchaError] = useState<string | undefined>();
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [submittedTicketNumber, setSubmittedTicketNumber] = useState<string>('');
 
   // FAQ Active Category and Open Accordions
   const [activeFaqCategory, setActiveFaqCategory] = useState<'all' | 'delivery' | 'bulk' | 'gst' | 'quality'>('all');
@@ -238,7 +240,7 @@ export const ContactPage: React.FC = () => {
     setErrors((prev) => ({ ...prev, [name]: fieldError }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Validate all fields
@@ -280,8 +282,32 @@ export const ContactPage: React.FC = () => {
       return;
     }
 
-    setIsSubmitting(false);
-    showToast('Contact inquiry API is not yet wired on the backend.', 'info', 'Placeholder');
+    setIsSubmitting(true);
+    try {
+      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+      const created = await communityService.createTicket({
+        requester_name: fullName,
+        requester_email: formData.email.trim(),
+        category: 'General Support',
+        subject: `Contact Desk Inquiry (${fullName})`,
+        message: `Phone: ${formData.mobileNo}\n\n${formData.commentOrMessage.trim()}`,
+      });
+      setSubmittedTicketNumber(created.ticket_number);
+      setIsSubmitted(true);
+      showToast(
+        `Ticket ${created.ticket_number} created! Our support desk will respond shortly.`,
+        'success',
+        'Ticket Created'
+      );
+    } catch (err: any) {
+      showToast(
+        err?.response?.data?.detail || 'Unable to submit support ticket right now.',
+        'danger',
+        'Submission Failed'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleResetForm = () => {
@@ -464,13 +490,13 @@ export const ContactPage: React.FC = () => {
                     <div className="success-icon-circle">
                       <i className="fa-solid fa-circle-check" />
                     </div>
-                    <h3>Thank You, {formData.firstName ? `${formData.firstName} ${formData.lastName}`.trim() : 'Doctor'}!</h3>
+                    <h3>Thank You, {formData.firstName ? `${formData.firstName} ${formData.lastName}`.trim() : 'Valued Customer'}!</h3>
                     <p>
-                      Your inquiry has been assigned to our dedicated supply desk. We have received your message and will contact you at <strong>{formData.mobileNo}</strong> and <strong>{formData.email}</strong> shortly.
+                      Your inquiry has been assigned to our dedicated customer support desk. We have received your message and will contact you at <strong>{formData.mobileNo}</strong> and <strong>{formData.email}</strong> shortly.
                     </p>
                     <div className="success-ticket-box">
                       <span className="ticket-label">Reference ID:</span>
-                      <strong className="ticket-number">PD-INQ-{Math.floor(100000 + Math.random() * 900000)}</strong>
+                      <strong className="ticket-number">{submittedTicketNumber || 'BB-TKT-SUBMITTED'}</strong>
                     </div>
                     <button type="button" className="btn-send-another" onClick={handleResetForm}>
                       <i className="fa-solid fa-rotate-left" /> Send Another Inquiry

@@ -48,6 +48,8 @@ export interface BackendProduct {
   is_active: boolean;
   category?: { id: number; name: string; slug: string };
   seller?: { id: number; business_name: string };
+  average_rating?: string | number;
+  reviews_count?: number;
 }
 
 export interface BackendProductListResponse {
@@ -79,8 +81,8 @@ function mapProduct(p: BackendProduct): Product {
     category: p.category?.slug || String(p.category_id),
     price: Number(p.price),
     is_bestseller: false,
-    rating: 0,
-    reviews_count: 0,
+    rating: p.average_rating !== undefined ? Number(p.average_rating) : 0,
+    reviews_count: p.reviews_count ?? 0,
     image: p.image_url || DEFAULT_PRODUCT_IMAGE,
     in_stock: p.stock > 0,
     description: p.description || undefined,

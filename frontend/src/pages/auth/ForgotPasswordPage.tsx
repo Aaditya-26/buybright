@@ -147,8 +147,8 @@ export const ForgotPasswordPage: React.FC = () => {
 
     if (!newPassword) {
       errs.newPassword = 'Please enter a new password.';
-    } else if (newPassword.length < 6) {
-      errs.newPassword = 'Password must be at least 6 characters.';
+    } else if (newPassword.length < 8) {
+      errs.newPassword = 'Password must be at least 8 characters.';
     }
 
     if (newPassword !== confirmPassword) {
@@ -191,7 +191,7 @@ export const ForgotPasswordPage: React.FC = () => {
             </span>
             <h2 className="auth-main-title">Reset Your Password</h2>
             <p className="auth-desc-text">
-              Enter your clinic's registered email or 10-digit mobile number and we'll send a 6-digit one-time verification code.
+              Enter your registered email address or 10-digit mobile number and we'll send a 6-digit one-time verification code.
             </p>
           </div>
 
@@ -207,7 +207,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 <input
                   id="recovery-id"
                   type="text"
-                  placeholder="e.g.  sharma@clinic.com or 9876543210"
+                  placeholder="e.g. name@example.com or 9876543210"
                   value={identifier}
                   onChange={(e) => {
                     setIdentifier(e.target.value);
@@ -301,27 +301,6 @@ export const ForgotPasswordPage: React.FC = () => {
                 <i className="fa-solid fa-circle-exclamation" /> {errors.otp}
               </span>
             )}
-
-            {/* Quick Demo OTP Auto Fill */}
-            <button
-              type="button"
-              className="btn-demo-pill"
-              style={{
-                fontSize: '11px',
-                padding: '4px 10px',
-                background: '#f8fafc',
-                border: '1px dashed #94a3b8',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                color: 'var(--color-teal-blue)',
-              }}
-              onClick={() => {
-                setOtpDigits(['1', '2', '3', '4', '5', '6']);
-                showToast('Filled demo OTP code: 123456', 'info');
-              }}
-            >
-              <i className="fa-solid fa-wand-magic-sparkles" /> Use Demo Code (123456)
-            </button>
 
             {/* Resend Timer */}
             <div className="otp-resend-row">

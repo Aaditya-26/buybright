@@ -4,18 +4,18 @@
 
 export const APP_CONFIG = {
   name: 'BuyBright',
-  tagline: 'India’s Trusted Dental Supply Platform',
-  freeShippingThreshold: 5000,
+  tagline: "India's Smart Multi-Seller Marketplace",
+  freeShippingThreshold: 499,
   supportPhone: '+91 98765 43210',
   supportEmail: 'support@buybright.com',
   b2bInvoicingEnabled: true,
 } as const;
 
 export const CATEGORY_SLUGS = [
-  'instruments',
-  'equipment',
-  'materials',
-  'consumables',
-  'endodontics',
-  'orthodontics',
+  'electronics',
+  'fashion',
+  'home-kitchen',
+  'beauty',
+  'sports',
+  'books',
 ] as const;

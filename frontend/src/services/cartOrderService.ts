@@ -47,6 +47,22 @@ export interface ServerSellerOrder {
   items: ServerOrderItem[];
 }
 
+export interface ServerPaymentAttempt {
+  id: number;
+  order_id: number;
+  user_id: number;
+  method: string;
+  provider: string;
+  amount: string | number;
+  status: 'initiated' | 'succeeded' | 'failed';
+  gateway_ref: string;
+  payment_reference?: string | null;
+  failure_reason?: string | null;
+  verified_at?: string | null;
+  verification_token?: string | null;
+  created_at: string;
+}
+
 export interface ServerOrder {
   id: number;
   user_id: number;
@@ -59,11 +75,14 @@ export interface ServerOrder {
   delivery_fee_total: string | number;
   points_redeemed?: number;
   points_discount?: string | number;
+  coupon_code?: string | null;
+  coupon_discount?: string | number;
   total_amount: string | number;
   points_rate_snapshot: number;
   points_earned: number;
   created_at: string;
   seller_orders: ServerSellerOrder[];
+  latest_payment_attempt?: ServerPaymentAttempt | null;
 }
 
 export const cartOrderService = {
@@ -105,7 +124,8 @@ export const cartOrderService = {
     shippingAddress: string,
     paymentMethod: 'upi' | 'card' | 'cod',
     idempotencyKey: string,
-    redeemPoints: number = 0
+    redeemPoints: number = 0,
+    couponCode?: string
   ): Promise<ServerOrder> {
     const res = await apiClient.post<ServerOrder>(
       '/checkout',
@@ -113,6 +133,7 @@ export const cartOrderService = {
         shipping_address: shippingAddress,
         payment_method: paymentMethod,
         redeem_points: redeemPoints,
+        coupon_code: couponCode?.trim() || undefined,
       },
       {
         baseURL: BASE_URL,
@@ -129,6 +150,41 @@ export const cartOrderService = {
 
   async getOrder(orderId: number | string): Promise<ServerOrder> {
     const res = await apiClient.get<ServerOrder>(`/orders/${orderId}`, { baseURL: BASE_URL });
+    return res.data;
+  },
+
+  async getPaymentAttempt(attemptId: number | string): Promise<ServerPaymentAttempt> {
+    const res = await apiClient.get<ServerPaymentAttempt>(`/payments/${attemptId}`, {
+      baseURL: BASE_URL,
+    });
+    return res.data;
+  },
+
+  async verifyPayment(
+    attemptId: number | string,
+    verificationToken: string,
+    paymentReference?: string
+  ): Promise<ServerPaymentAttempt> {
+    const res = await apiClient.post<ServerPaymentAttempt>(
+      `/payments/${attemptId}/verify`,
+      {
+        verification_token: verificationToken,
+        payment_reference: paymentReference?.trim() || undefined,
+      },
+      { baseURL: BASE_URL }
+    );
+    return res.data;
+  },
+
+  async failPayment(
+    attemptId: number | string,
+    reason: string
+  ): Promise<ServerPaymentAttempt> {
+    const res = await apiClient.post<ServerPaymentAttempt>(
+      `/payments/${attemptId}/fail`,
+      { reason },
+      { baseURL: BASE_URL }
+    );
     return res.data;
   },
 };

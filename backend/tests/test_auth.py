@@ -79,3 +79,58 @@ def test_admin_allowed_on_admin_route(client, db):
     r = client.get("/auth/admin-only", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
 
+
+def test_forgot_verify_reset_password_and_update_me(client, monkeypatch):
+    email = new_email()
+    register(client, email)
+
+    # Patch OTP generator deterministically for test verification
+    monkeypatch.setattr("app.services.auth_service._generate_otp", lambda: "739201")
+
+    req = client.post("/auth/forgot-password", json={"email": email})
+    assert req.status_code == 200
+
+    # Wrong OTP fails
+    bad_otp = client.post("/auth/verify-reset-otp", json={"email": email, "otp": "000000"})
+    assert bad_otp.status_code == 400
+
+    # Valid OTP returns one-time reset token
+    ok_otp = client.post("/auth/verify-reset-otp", json={"email": email, "otp": "739201"})
+    assert ok_otp.status_code == 200
+    reset_token = ok_otp.json()["reset_token"]
+
+    # OTP cannot be reused once consumed
+    reuse_otp = client.post("/auth/verify-reset-otp", json={"email": email, "otp": "739201"})
+    assert reuse_otp.status_code == 400
+
+    # Reset password & login with new password
+    rst = client.post(
+        "/auth/reset-password",
+        json={"reset_token": reset_token, "new_password": "NewStrongPassword!9"},
+    )
+    assert rst.status_code == 200
+    assert login(client, email, PASSWORD).status_code == 401
+    new_tok = login(client, email, "NewStrongPassword!9")
+    assert new_tok.status_code == 200
+
+    # Reset token cannot be reused
+    assert (
+        client.post(
+            "/auth/reset-password",
+            json={"reset_token": reset_token, "new_password": "AnotherPassword!9"},
+        ).status_code
+        == 400
+    )
+
+    # Update profile name/phone via PATCH /auth/me
+    token = new_tok.json()["access_token"]
+    upd = client.patch(
+        "/auth/me",
+        json={"full_name": "Updated Buyer", "phone": "9876543210"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert upd.status_code == 200
+    assert upd.json()["full_name"] == "Updated Buyer"
+    assert upd.json()["phone"] == "9876543210"
+
+

@@ -29,8 +29,8 @@ export const ResetPasswordPage: React.FC = () => {
 
     if (!password) {
       errs.password = 'Please enter your new password.';
-    } else if (password.length < 6) {
-      errs.password = 'Password must be at least 6 characters.';
+    } else if (password.length < 8) {
+      errs.password = 'Password must be at least 8 characters.';
     }
 
     if (password !== confirmPassword) {
@@ -44,7 +44,7 @@ export const ResetPasswordPage: React.FC = () => {
     setErrors({});
 
     try {
-      const res = await resetPassword(password);
+      const res = await resetPassword(password, token || undefined);
       if (res.success) {
         setIsSuccess(true);
         showToast('Password has been reset successfully!', 'success');
@@ -60,7 +60,7 @@ export const ResetPasswordPage: React.FC = () => {
     <AuthLayout activeTab="forgot">
       <SEO
         title="Set New Password"
-        description="Choose a secure new password for your BuyBrightaccount."
+        description="Choose a secure new password for your BuyBright account."
         canonicalUrl="https://buybright.com/reset-password"
       />
       {!isSuccess ? (
